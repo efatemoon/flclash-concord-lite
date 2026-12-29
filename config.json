@@ -1,0 +1,18 @@
+{
+  "byteDanceAds": {
+    "enabled": true,
+    "douyin": true,
+    "hongguo": true,
+    "fanqie": true,
+    "blockQuic": true
+  },
+  "androidTelemetry": {
+    "huaweiHonor": true,
+    "xiaomi": false,
+    "oppoRealme": false,
+    "vivo": false,
+    "samsung": false,
+    "thirdPartyTracking": false
+  },
+  "bypassPush": true
+}

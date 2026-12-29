@@ -1,0 +1,11 @@
+{
+  "name": "flclash-concord-lite",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node sync.mjs",
+    "build": "node build.mjs",
+    "test": "node test.mjs"
+  }
+}

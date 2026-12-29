@@ -1,0 +1,65 @@
+name: Sync upstream & build
+
+on:
+  schedule:
+    # 每 12 小时同步一次（UTC 00:17 / 12:17）
+    - cron: '17 */12 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'config.json'
+      - 'patch/**'
+      - 'build.mjs'
+      - 'sync.mjs'
+      - 'test.mjs'
+      - '.github/workflows/sync.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Sync upstream
+        run: node sync.mjs
+
+      - name: Build
+        run: node build.mjs
+
+      - name: Test
+        run: node test.mjs
+
+      - name: Commit updates and keepalive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          if ! git diff --quiet -- upstream/concordScriptLite.js dist/concordScriptLite.js; then
+            git add upstream/concordScriptLite.js dist/concordScriptLite.js
+            git commit -m "自动同步上游 Lite 脚本并重新构建增强版"
+            git push
+            exit 0
+          fi
+
+          LAST_COMMIT=$(git log -1 --format=%ct 2>/dev/null || echo 0)
+          NOW=$(date +%s)
+          if [ $((NOW - LAST_COMMIT)) -ge 2592000 ]; then
+            mkdir -p state
+            printf '{"last_keepalive":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > state/heartbeat.json
+            git add state/heartbeat.json
+            git commit -m "保活提交：更新心跳时间，防止定时任务停用"
+            git push
+          fi
