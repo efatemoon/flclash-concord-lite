@@ -138,6 +138,20 @@ node test-acl4ssr.mjs # 校验 ACL4SSR 优化版
 └── package.json
 ```
 
+## Concord 内核兼容性
+
+FlClash 使用的 Concord 内核（Rust 编写，兼容 Clash/mihomo 配置）已实测适配本仓库两个脚本生成的配置：
+
+- 用 Concord `v0.1.1` 官方 Windows 二进制执行 `concord -t` 与 `concord -t --android` 校验三个真实订阅生成的 6 份配置：全部通过（exit 0、0 warning、0 error）。
+- 仅出现原订阅节点自带的 `sni`/`servername`/`metadata` 被忽略的 `info` 提示；精简增强版另有上游脚本原有的 `NETWORK,UDP,REJECT` 位于 `MATCH` 之后的 `rule_unreachable`（`info`，非增强层引入）；ACL4SSR 版无任何非节点提示。
+- Concord 支持本仓库用到的全部特性：`rule-providers` 的 `mrs`（`ipcidr`）、`text`（`domain` / `classical`）、`AND`/`OR`/`NOT` 逻辑规则、`NETWORK`、`DST-PORT`、`URL-REGEX`、`no-resolve`、`dns.fallback` 的 `#策略组` 后缀、`fallback-filter`、`fake-ip-filter`、`sniffer`、`smart` 组与 `empty-fallback`。
+- 差异提醒：
+  - Concord 对非法/不支持的配置更严格，会直接拒绝整个 profile；本仓库脚本生成结果已通过 `concord -t` 校验。
+  - Concord 默认 `dns.fallback-filter.geoip` 为 `false`；ACL4SSR 版已显式设置 `geoip: true` 和 `geoip-code: CN`。
+  - `URL-REGEX` 规则在 Concord 中需 MITM 开启并读取 HTTP 请求后才匹配，未开启时继续匹配后续规则；两个脚本均已配置域名级规则兜底，且 FlClash 需开启 MITM 模块。
+  - Concord 原生支持 MITM 及 Surge `.sgmodule`、Loon 插件、Quantumult X、Stash 模块，FlClash 内的去广告模块可直接生效。
+  - `concord -t` 只校验配置加载，不实际下载远程规则集，运行时仍需保证 `gh-proxy.org` 与 `fastly.jsdelivr.net` 可访问。
+
 ## 使用注意事项
 
 - FlClash 需开启 **MITM** 并安装信任 CA 证书，`URL-REGEX` 与模块改写才能解密 HTTPS 生效。
