@@ -9,9 +9,11 @@ on:
     paths:
       - 'config.json'
       - 'patch/**'
+      - 'src/**'
       - 'build.mjs'
       - 'sync.mjs'
       - 'test.mjs'
+      - 'test-acl4ssr.mjs'
       - '.github/workflows/sync.yml'
 
 permissions:
@@ -40,16 +42,18 @@ jobs:
         run: node build.mjs
 
       - name: Test
-        run: node test.mjs
+        run: |
+          node test.mjs
+          node test-acl4ssr.mjs
 
       - name: Commit updates and keepalive
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if ! git diff --quiet -- upstream/concordScriptLite.js dist/concordScriptLite.js; then
-            git add upstream/concordScriptLite.js dist/concordScriptLite.js
-            git commit -m "自动同步上游 Lite 脚本并重新构建增强版"
+          if ! git diff --quiet -- upstream/concordScriptLite.js upstream/ACL4SSR_Online_Mini_MultiCountry.ini dist/concordScriptLite.js dist/acl4ssrScript.js; then
+            git add upstream/concordScriptLite.js upstream/ACL4SSR_Online_Mini_MultiCountry.ini dist/concordScriptLite.js dist/acl4ssrScript.js
+            git commit -m "自动同步上游脚本与模板并重新构建增强版"
             git push
             exit 0
           fi

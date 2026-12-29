@@ -1,10 +1,11 @@
-function applyConcordEnhancements(newConfig, options) {
+function applyConcordEnhancements(newConfig, options, hooks) {
   if (!newConfig || typeof newConfig !== 'object') return newConfig;
 
   const opt = options || {};
+  const hookOpt = hooks || {};
   const byteOpt = opt.byteDanceAds || {};
   const teleOpt = opt.androidTelemetry || {};
-  const target = 'AdBlock';
+  const target = hookOpt.target || 'AdBlock';
 
   const rules = Array.isArray(newConfig.rules) ? newConfig.rules.slice() : [];
   const providers =
@@ -12,7 +13,11 @@ function applyConcordEnhancements(newConfig, options) {
       ? { ...newConfig['rule-providers'] }
       : {};
 
+  const pushRules = [];
   const injectRules = [];
+  const addPush = (rule) => {
+    if (rule && !pushRules.includes(rule)) pushRules.push(rule);
+  };
   const addRule = (rule) => {
     if (rule && !injectRules.includes(rule)) injectRules.push(rule);
   };
@@ -20,9 +25,9 @@ function applyConcordEnhancements(newConfig, options) {
   const addUrlRegex = (regex) => addRule(`URL-REGEX,${regex},${target}`);
 
   if (opt.bypassPush !== false) {
-    addRule('DOMAIN-SUFFIX,xmpush.xiaomi.com,DIRECT');
-    addRule('DOMAIN-SUFFIX,push-api.cloud.huawei.com,DIRECT');
-    addRule('DOMAIN-SUFFIX,push-api.cloud.hihonor.com,DIRECT');
+    addPush('DOMAIN-SUFFIX,xmpush.xiaomi.com,DIRECT');
+    addPush('DOMAIN-SUFFIX,push-api.cloud.huawei.com,DIRECT');
+    addPush('DOMAIN-SUFFIX,push-api.cloud.hihonor.com,DIRECT');
   }
 
   const telemetryProviders = [
@@ -181,9 +186,17 @@ function applyConcordEnhancements(newConfig, options) {
   }
 
   const existing = new Set(rules);
+  const toPush = pushRules.filter((rule) => !existing.has(rule));
+  if (toPush.length > 0) {
+    rules.unshift(...toPush);
+  }
+
   const toInsert = injectRules.filter((rule) => !existing.has(rule));
   if (toInsert.length > 0) {
-    let idx = rules.findIndex((rule) => typeof rule === 'string' && rule.startsWith('RULE-SET,geolocation-cn'));
+    const anchors = Array.isArray(hookOpt.insertBefore)
+      ? hookOpt.insertBefore
+      : [hookOpt.insertBefore || 'RULE-SET,geolocation-cn'];
+    let idx = rules.findIndex((rule) => typeof rule === 'string' && anchors.some((anchor) => rule.startsWith(anchor)));
     if (idx === -1) {
       const matchIdx = rules.findIndex((rule) => typeof rule === 'string' && (rule === 'MATCH' || rule.startsWith('MATCH,')));
       idx = matchIdx === -1 ? 0 : matchIdx;
