@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const code = fs.readFileSync(path.join(root, 'dist/acl4ssrScript.js'), 'utf8');
+const adjustedIni = fs.readFileSync(path.join(root, 'dist/ACL4SSR_Online_Mini_MultiCountry.ini'), 'utf8');
 
 const mockConfig = {
   'mixed-port': 7890,
@@ -167,5 +168,59 @@ assert.equal(offRes['rule-providers'].hagezi_huawei, undefined, '全关时不应
 assert.ok(!offRes.rules.some((r) => r.includes('pangolin-sdk-toutiao')), '全关时不应有字节广告规则');
 assert.ok(!offRes.rules.some((r) => r.includes('xmpush.xiaomi.com')), '全关时不应有推送放行规则');
 assert.ok(offRes.rules.includes('RULE-SET,acl4ssr_ban_ad,🛑 全球拦截'), '全关时模板规则仍完整');
+
+// 调整版 INI 校验
+assert.ok(adjustedIni.includes('Concord 内核适配版'), '调整版 INI 应包含 Concord 适配说明');
+const activeRulesetLines = adjustedIni.split(/\r?\n/).filter((l) => l.trim().startsWith('ruleset='));
+assert.equal(activeRulesetLines.length, 13, '调整版 INI 应有 13 条有效 ruleset 规则');
+for (const line of activeRulesetLines) {
+  if (line.includes('https://')) {
+    assert.ok(
+      line.includes('https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/'),
+      `规则集 URL 应使用 gh-proxy 镜像: ${line}`,
+    );
+  }
+  assert.ok(!line.includes('GEOIP,LAN'), 'GEOIP,LAN 必须保持注释，避免 Concord mmdb 不兼容');
+}
+assert.ok(!adjustedIni.split(/\r?\n/).some((l) => l.trim().startsWith('ruleset=') && l.includes('GEOIP,LAN')), '不应启用 GEOIP,LAN');
+assert.ok(activeRulesetLines.some((l) => l.includes('[]GEOIP,CN')), '应保留 GEOIP,CN');
+const activeGroupLines = adjustedIni.split(/\r?\n/).filter((l) => l.trim().startsWith('custom_proxy_group='));
+assert.equal(activeGroupLines.length, 10, '调整版 INI 应保留 10 个策略组');
+
+// 验证 url-test 参数解析（600,,88 应被正确解析为 interval=600, tolerance=88）
+const customIniCode = code.replace(
+  /const ACL4SSR_INI = [\s\S]*?;\n/,
+  `const ACL4SSR_INI = ${JSON.stringify(adjustedIni.replaceAll('300,,50', '600,,88'))};\n`,
+);
+const customRes = runWithCode(customIniCode);
+const customAuto = customRes['proxy-groups'].find((g) => g.name === '♻️ 自动选择');
+assert.equal(customAuto.interval, 600, 'url-test interval 应从 600,,88 正确解析');
+assert.equal(customAuto.tolerance, 88, 'url-test tolerance 应从 600,,88 正确解析');
+
+// 验证缺少某地区节点时自动跳过该组且不产生悬空引用
+const noJapanConfig = {
+  ...mockConfig,
+  proxies: mockConfig.proxies.filter((p) => !p.name.includes('日本')),
+};
+const noJapanRes = new Function(`${code}\nreturn { main };`)().main(noJapanConfig);
+const noJapanGroupNames = noJapanRes['proxy-groups'].map((g) => g.name);
+assert.ok(!noJapanGroupNames.includes('🇯🇵 日本节点'), '无日本节点时不应生成日本组');
+const noJapanSelect = noJapanRes['proxy-groups'].find((g) => g.name === '🚀 节点选择');
+assert.ok(!noJapanSelect.proxies.includes('🇯🇵 日本节点'), '节点选择不应引用不存在的日本组');
+const noJapanProxySet = new Set(noJapanRes.proxies.map((p) => p.name));
+const noJapanGroupSet = new Set(noJapanGroupNames);
+for (const g of noJapanRes['proxy-groups']) {
+  for (const m of g.proxies) {
+    assert.ok(noJapanProxySet.has(m) || noJapanGroupSet.has(m) || builtin.has(m), `空组场景出现悬空引用: ${g.name}->${m}`);
+  }
+}
+
+// 验证漏网之鱼不包含信息节点，且 DNS ipv6 跟随顶层 ipv6
+const fishGroup = groups.find((g) => g.name === '🐟 漏网之鱼');
+assert.ok(!fishGroup.proxies.some((n) => n.includes('剩余流量') || n.includes('失效')), '漏网之鱼不应包含信息节点');
+assert.equal(res.dns.ipv6, false, '默认 ipv6=false 时 dns.ipv6 应为 false');
+const ipv6Res = new Function(`${code}\nreturn { main };`)().main({ ...mockConfig, ipv6: true });
+assert.equal(ipv6Res.ipv6, true, '顶层 ipv6=true 应保留');
+assert.equal(ipv6Res.dns.ipv6, true, '顶层 ipv6=true 时 dns.ipv6 应跟随开启');
 
 console.log('All ACL4SSR tests passed');

@@ -17,7 +17,7 @@ const ENHANCEMENT_OPTIONS = {
   },
   "bypassPush": true
 };
-const ACL4SSR_INI = "[custom]\n;不要随意改变关键字，否则会导致出错\n;acl4SSR规则-在线版\n\n;去广告：支持\n;自动测速：支持\n;微软分流：不支持\n;苹果分流：不支持\n;增强中国IP段：不支持\n;增强国外GFW：不支持\n\nruleset=🎯 全球直连,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/LocalAreaNetwork.list\nruleset=🎯 全球直连,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/UnBan.list\nruleset=🛑 全球拦截,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list\nruleset=🛑 全球拦截,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanProgramAD.list\nruleset=🎯 全球直连,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list\nruleset=🎯 全球直连,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/SteamCN.list\nruleset=🚀 节点选择,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Telegram.list\nruleset=🚀 节点选择,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyMedia.list\nruleset=🚀 节点选择,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyLite.list\nruleset=🎯 全球直连,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list\nruleset=🎯 全球直连,https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaCompanyIp.list\n;ruleset=🎯 全球直连,[]GEOIP,LAN\nruleset=🎯 全球直连,[]GEOIP,CN\nruleset=🐟 漏网之鱼,[]FINAL\n\ncustom_proxy_group=🚀 节点选择`select`[]♻️ 自动选择`[]🇭🇰 香港节点`[]🇸🇬 狮城节点`[]🇺🇲 美国节点`[]🇯🇵 日本节点`[]🚀 手动切换`[]DIRECT\ncustom_proxy_group=🚀 手动切换`select`.*\ncustom_proxy_group=♻️ 自动选择`url-test`.*`http://www.gstatic.com/generate_204`300,,50\ncustom_proxy_group=🎯 全球直连`select`[]DIRECT`[]🚀 节点选择`[]♻️ 自动选择\ncustom_proxy_group=🛑 全球拦截`select`[]REJECT`[]DIRECT\ncustom_proxy_group=🐟 漏网之鱼`select`[]🚀 节点选择`[]🎯 全球直连`[]♻️ 自动选择`.*\ncustom_proxy_group=🇭🇰 香港节点`url-test`(港|HK|hk|Hong Kong|HongKong|hongkong)`http://www.gstatic.com/generate_204`300,,50\ncustom_proxy_group=🇯🇵 日本节点`url-test`(日本|川日|东京|大阪|泉日|埼玉|沪日|深日|[^-]日|JP|Japan)`http://www.gstatic.com/generate_204`300,,50\ncustom_proxy_group=🇸🇬 狮城节点`url-test`(新加坡|坡|狮城|SG|Singapore)`http://www.gstatic.com/generate_204`300,,50\ncustom_proxy_group=🇺🇲 美国节点`url-test`(美|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|US|United States)`http://www.gstatic.com/generate_204`300,,50\n\nenable_rule_generator=true\noverwrite_original_rules=true\n";
+const ACL4SSR_INI = "[custom]\n; Concord 内核适配版：规则集已切换为 gh-proxy.org 镜像；GEOIP 仅读 mmdb，GEOIP,LAN 保持注释；URL-REGEX 规则需开启 MITM\n; 上游来源：https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini_MultiCountry.ini\n;不要随意改变关键字，否则会导致出错\n;acl4SSR规则-在线版\n\n;去广告：支持\n;自动测速：支持\n;微软分流：不支持\n;苹果分流：不支持\n;增强中国IP段：不支持\n;增强国外GFW：不支持\n\nruleset=🎯 全球直连,https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/LocalAreaNetwork.list\nruleset=🎯 全球直连,https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/UnBan.list\nruleset=🛑 全球拦截,https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanAD.list\nruleset=🛑 全球拦截,https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/BanProgramAD.list\nruleset=🎯 全球直连,https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list\nruleset=🎯 全球直连,https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/SteamCN.list\nruleset=🚀 节点选择,https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Telegram.list\nruleset=🚀 节点选择,https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyMedia.list\nruleset=🚀 节点选择,https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ProxyLite.list\nruleset=🎯 全球直连,https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list\nruleset=🎯 全球直连,https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaCompanyIp.list\n; Concord GEOIP 仅读 mmdb，不支持 LAN 代码；私有 IP 已由 LocalAreaNetwork.list 覆盖\n;ruleset=🎯 全球直连,[]GEOIP,LAN\nruleset=🎯 全球直连,[]GEOIP,CN\nruleset=🐟 漏网之鱼,[]FINAL\n\ncustom_proxy_group=🚀 节点选择`select`[]♻️ 自动选择`[]🇭🇰 香港节点`[]🇸🇬 狮城节点`[]🇺🇲 美国节点`[]🇯🇵 日本节点`[]🚀 手动切换`[]DIRECT\ncustom_proxy_group=🚀 手动切换`select`.*\ncustom_proxy_group=♻️ 自动选择`url-test`.*`http://www.gstatic.com/generate_204`300,,50\ncustom_proxy_group=🎯 全球直连`select`[]DIRECT`[]🚀 节点选择`[]♻️ 自动选择\ncustom_proxy_group=🛑 全球拦截`select`[]REJECT`[]DIRECT\ncustom_proxy_group=🐟 漏网之鱼`select`[]🚀 节点选择`[]🎯 全球直连`[]♻️ 自动选择`.*\ncustom_proxy_group=🇭🇰 香港节点`url-test`(港|HK|hk|Hong Kong|HongKong|hongkong)`http://www.gstatic.com/generate_204`300,,50\ncustom_proxy_group=🇯🇵 日本节点`url-test`(日本|川日|东京|大阪|泉日|埼玉|沪日|深日|[^-]日|JP|Japan)`http://www.gstatic.com/generate_204`300,,50\ncustom_proxy_group=🇸🇬 狮城节点`url-test`(新加坡|坡|狮城|SG|Singapore)`http://www.gstatic.com/generate_204`300,,50\ncustom_proxy_group=🇺🇲 美国节点`url-test`(美|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|US|United States)`http://www.gstatic.com/generate_204`300,,50\n\nenable_rule_generator=true\noverwrite_original_rules=true\n";
 
 // === 增强层 ===
 function applyConcordEnhancements(newConfig, options, hooks) {
@@ -298,11 +298,17 @@ function buildAcl4ssrProxyGroups(groupConfigs, nodeNames) {
       const m = members[i];
       if (/^https?:\/\//i.test(m)) {
         urlParams.url = m;
-        const intervalRaw = members[i + 1];
-        const toleranceRaw = members[i + 2];
-        if (intervalRaw && /^\d+$/.test(intervalRaw)) urlParams.interval = Number(intervalRaw);
-        if (toleranceRaw && /^\d+$/.test(toleranceRaw)) urlParams.tolerance = Number(toleranceRaw);
-        i += 2;
+        const next = members[i + 1];
+        if (next !== undefined) {
+          if (next.includes(',')) {
+            const seg = next.split(',');
+            if (seg[0] && /^\d+$/.test(seg[0])) urlParams.interval = Number(seg[0]);
+            if (seg[2] && /^\d+$/.test(seg[2])) urlParams.tolerance = Number(seg[2]);
+          } else if (/^\d+$/.test(next)) {
+            urlParams.interval = Number(next);
+          }
+          i += 1;
+        }
         continue;
       }
       if (!m) continue;
@@ -395,10 +401,10 @@ function acl4ssrProviderNameFromUrl(url) {
   return `acl4ssr_${snake || 'rules'}`;
 }
 
-function buildAcl4ssrDnsConfig() {
+function buildAcl4ssrDnsConfig(ipv6Enabled) {
   return {
     enable: true,
-    ipv6: false,
+    ipv6: ipv6Enabled === true,
     'enhanced-mode': 'fake-ip',
     'fake-ip-range': '198.18.0.1/16',
     'fake-ip-filter': [
@@ -489,7 +495,7 @@ function main(config) {
     'proxy-groups': proxyGroups,
     'rule-providers': providers,
     rules,
-    dns: buildAcl4ssrDnsConfig(),
+    dns: buildAcl4ssrDnsConfig(sourceConfig.ipv6 === true),
     hosts: {
       ...(sourceConfig.hosts || {}),
       'doh.pub': ['1.12.12.12', '120.53.53.53'],

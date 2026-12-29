@@ -64,11 +64,17 @@ function buildAcl4ssrProxyGroups(groupConfigs, nodeNames) {
       const m = members[i];
       if (/^https?:\/\//i.test(m)) {
         urlParams.url = m;
-        const intervalRaw = members[i + 1];
-        const toleranceRaw = members[i + 2];
-        if (intervalRaw && /^\d+$/.test(intervalRaw)) urlParams.interval = Number(intervalRaw);
-        if (toleranceRaw && /^\d+$/.test(toleranceRaw)) urlParams.tolerance = Number(toleranceRaw);
-        i += 2;
+        const next = members[i + 1];
+        if (next !== undefined) {
+          if (next.includes(',')) {
+            const seg = next.split(',');
+            if (seg[0] && /^\d+$/.test(seg[0])) urlParams.interval = Number(seg[0]);
+            if (seg[2] && /^\d+$/.test(seg[2])) urlParams.tolerance = Number(seg[2]);
+          } else if (/^\d+$/.test(next)) {
+            urlParams.interval = Number(next);
+          }
+          i += 1;
+        }
         continue;
       }
       if (!m) continue;
@@ -161,10 +167,10 @@ function acl4ssrProviderNameFromUrl(url) {
   return `acl4ssr_${snake || 'rules'}`;
 }
 
-function buildAcl4ssrDnsConfig() {
+function buildAcl4ssrDnsConfig(ipv6Enabled) {
   return {
     enable: true,
-    ipv6: false,
+    ipv6: ipv6Enabled === true,
     'enhanced-mode': 'fake-ip',
     'fake-ip-range': '198.18.0.1/16',
     'fake-ip-filter': [
@@ -255,7 +261,7 @@ function main(config) {
     'proxy-groups': proxyGroups,
     'rule-providers': providers,
     rules,
-    dns: buildAcl4ssrDnsConfig(),
+    dns: buildAcl4ssrDnsConfig(sourceConfig.ipv6 === true),
     hosts: {
       ...(sourceConfig.hosts || {}),
       'doh.pub': ['1.12.12.12', '120.53.53.53'],

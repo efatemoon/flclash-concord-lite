@@ -23,6 +23,12 @@ https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/conco
 https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/acl4ssrScript.js
 ```
 
+**调整版 ACL4SSR_Online_Mini_MultiCountry.ini（供 Subconverter 或查看）：**
+
+```text
+https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry.ini
+```
+
 如果 raw 访问较慢，可在链接前加 `https://gh-proxy.org/` 镜像前缀。
 
 ## 功能开关
@@ -98,6 +104,10 @@ https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/acl4s
    - 透传原订阅的 `sniffer`、`tun`、`geox-url`、`external-controller` 等字段，避免丢弃嗅探导致 MITM 模块无法还原域名。
 5. **增强复用**
    - 复用 `patch/enhance.js`，目标拦截组映射为 `🛑 全球拦截`，注入位置锚定在 `RULE-SET,acl4ssr_google_cn` 之前（即 BanProgramAD 之后、GoogleCN 之前），确保国内直连规则不会抢先放行遥测/字节广告域名。
+6. **调整版 INI 产物**
+   - 构建时同步生成 `dist/ACL4SSR_Online_Mini_MultiCountry.ini`，并直接嵌入 `dist/acl4ssrScript.js` 的 `ACL4SSR_INI`，保证两者一致。
+   - 调整内容：全部 `ruleset=` 规则集 URL 加上 `https://gh-proxy.org/` 镜像前缀；`GEOIP,LAN` 保持注释并注明 Concord 的 GEOIP 仅读 mmdb、私有 IP 已由 `LocalAreaNetwork.list` 覆盖；保留 `GEOIP,CN`、10 个 `custom_proxy_group` 以及 `enable_rule_generator` / `overwrite_original_rules`。
+   - 获取地址：`https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry.ini`
 
 ## 自动同步与保活
 
@@ -131,6 +141,7 @@ node test-acl4ssr.mjs # 校验 ACL4SSR 优化版
 ├── upstream/ACL4SSR_Online_Mini_MultiCountry.ini # 上游 ACL4SSR 模板（自动同步）
 ├── dist/concordScriptLite.js             # 精简增强版最终脚本
 ├── dist/acl4ssrScript.js                 # ACL4SSR 优化版最终脚本
+├── dist/ACL4SSR_Online_Mini_MultiCountry.ini # 调整版 ACL4SSR 模板（Concord 适配）
 ├── build.mjs                             # 构建脚本
 ├── sync.mjs                              # 上游拉取脚本
 ├── test.mjs                              # 精简增强版自检
@@ -143,6 +154,7 @@ node test-acl4ssr.mjs # 校验 ACL4SSR 优化版
 FlClash 使用的 Concord 内核（Rust 编写，兼容 Clash/mihomo 配置）已实测适配本仓库两个脚本生成的配置：
 
 - 用 Concord `v0.1.1` 官方 Windows 二进制执行 `concord -t` 与 `concord -t --android` 校验三个真实订阅生成的 6 份配置：全部通过（exit 0、0 warning、0 error）。
+- 额外用 `concord -t` 以 `type: inline, behavior: classical` 验证 `ProxyMedia.list` 全量 310 条（含带 `\/` 的 `URL-REGEX` 与 `PROCESS-NAME`）：`{"warnings":[]}` 通过；Concord 文本规则集解析会跳过 `#`、`//` 注释与空行。
 - 仅出现原订阅节点自带的 `sni`/`servername`/`metadata` 被忽略的 `info` 提示；精简增强版另有上游脚本原有的 `NETWORK,UDP,REJECT` 位于 `MATCH` 之后的 `rule_unreachable`（`info`，非增强层引入）；ACL4SSR 版无任何非节点提示。
 - Concord 支持本仓库用到的全部特性：`rule-providers` 的 `mrs`（`ipcidr`）、`text`（`domain` / `classical`）、`AND`/`OR`/`NOT` 逻辑规则、`NETWORK`、`DST-PORT`、`URL-REGEX`、`no-resolve`、`dns.fallback` 的 `#策略组` 后缀、`fallback-filter`、`fake-ip-filter`、`sniffer`、`smart` 组与 `empty-fallback`。
 - 差异提醒：
