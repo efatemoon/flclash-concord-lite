@@ -12,16 +12,16 @@
 ### 精简增强版脚本（FlClash 覆写脚本）
 
 ```text
-https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/concordScriptLite.js
+原始：https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/concordScriptLite.js
+镜像：https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/concordScriptLite.js
 ```
 
 ### ACL4SSR 优化模板
 
 ```text
-https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry.ini
+原始：https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry.ini
+镜像：https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry.ini
 ```
-
-> 国内访问慢时，在链接前加 `https://gh-proxy.org/` 即可。模板内的规则集链接已统一使用该镜像前缀。
 
 ### 模板引用的补充规则集（自动生成，模板内已写好链接）
 
@@ -33,9 +33,11 @@ https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord
 https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/rules/bytedance-ads.list
 ```
 
+> 模板内的所有规则集链接已统一加 `https://gh-proxy.org/` 镜像前缀，避免 raw 拉取失败。
+
 ## 功能开关（仅作用于精简增强版脚本）
 
-修改根目录 [`config.json`](config.json) 并提交，GitHub Actions 会自动重新构建；也可在 Actions 页面手动运行 `Sync upstream & build`。
+修改根目录 [`config.json`](config.json) 并提交，GitHub Actions 会自动重新构建；也可在 Actions 页面手动运行 `Sync upstream & build`。默认只开启华为/荣耀（`huaweiHonor: true`），其余安卓厂商默认关闭。
 
 ```json
 {
@@ -90,15 +92,17 @@ https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord
 
 ### 新增 7 条规则集（全部通过链接获取）
 
+MetaCubeX 规则集前缀：`https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/`
+
 | 规则集 | 去向策略组 | 说明 |
 |---|---|---|
 | `anti-ad.github.io/master/docs/mihomo.mrs` | 🛑 全球拦截 | 通用广告拦截 |
 | `dist/rules/huawei-telemetry.list` | 🛑 全球拦截 | 本仓库生成，华为/荣耀系统遥测与广告 |
 | `dist/rules/bytedance-ads.list` | 🛑 全球拦截 | 本仓库生成，抖音/红果/番茄广告与追踪 |
-| `MetaCubeX/.../geosite/category-ai-!cn.mrs` | 🤖 AI服务 | 海外 AI 服务 |
-| `MetaCubeX/.../geosite/category-entertainment.mrs` | 📺 海外流媒体 | 海外流媒体 |
-| `MetaCubeX/.../geosite/cn.mrs` | 🎯 全球直连 | 国内域名 |
-| `MetaCubeX/.../geoip/cn.mrs` | 🎯 全球直连 | 国内 IP，替代原 `GEOIP,CN` |
+| `geosite/category-ai-!cn.mrs` | 🤖 AI服务 | 海外 AI 服务 |
+| `geosite/category-entertainment.mrs` | 📺 海外流媒体 | 海外流媒体 |
+| `geosite/cn.mrs` | 🎯 全球直连 | 国内域名 |
+| `geoip/cn.mrs` | 🎯 全球直连 | 国内 IP（含 IPv4/IPv6），替代原 `GEOIP,CN` |
 
 ### 相对原模板的调整
 
@@ -123,14 +127,21 @@ LocalAreaNetwork(直连) -> UnBan(放行)
 
 | 冲突点 | 处理方式 |
 |---|---|
-| `UnBan` 与广告规则 | 12 个放行域名会被 `anti-AD`/`BanAD`/`BanProgramAD` 拦截（如 `tracking.miui.com`、`msg.umeng.com`）→ `UnBan` 放最前 |
-| `anti-AD` 与 `BanAD`/`BanProgramAD` | 分别覆盖 98.2% / 88.8%，后者含 19 条 IP 广告规则 → 保留两者作补充，排在 `anti-AD` 后 |
-| 华为/荣耀遥测与 `cn.mrs` | `hagezi` 147 条中 143 条位于 `cn.mrs` 内 → 遥测规则排在 `cn.mrs`/`ProxyLite` 之前 |
-| 字节广告与 `anti-AD` | `anti-AD` 漏掉 `pangle.io`、`i18n-pglstatp.com`、`novelapp.ixigua.com` 等 → 专项规则排在 `anti-AD` 后、`BanAD` 前 |
-| `category-ai-!cn` 与代理/国内规则 | 与 `ProxyLite` 重叠 35+26，与 `cn.mrs` 重叠 7 个国内 AI 域名 → AI 规则排最前，走独立 `🤖 AI服务` 组 |
-| `category-entertainment` 与直连/代理规则 | 与 `SteamCN` 重叠 14+1、与 `UnBan` 重叠 2、与 `ProxyLite`/`ChinaDomain` 有重叠 → `UnBan`、`SteamCN` 排在其前，流媒体统一走 `📺 海外流媒体` 组 |
-| `cn.mrs` 与 `ProxyLite`/`ChinaDomain` | `cn.mrs` 覆盖 `ChinaDomain` 494+419，与 `ProxyLite` 有 2+217+3 重叠 → `cn.mrs` 排在 `ProxyLite` 后，与 `ChinaDomain` 同位置直连兜底 |
-| `geoip/cn` 与 `ChinaCompanyIp`/`GEOIP,CN` | `geoip/cn` 覆盖 `ChinaCompanyIp` 75+20/208，保留后者补充国内云厂商 IP；`GEOIP,CN` 重复 → 注释 `GEOIP,CN` 改用 `geoip/cn.mrs` |
+| `UnBan` 与广告规则 | 10 个放行域名会被 `anti-AD`/`BanAD`/`BanProgramAD` 拦截（如 `tracking.miui.com`、`msg.umeng.com`、`app.adjust.com`、`vd.l.qq.com`）→ `UnBan` 放最前；与 `huawei-telemetry`/`bytedance-ads` 无冲突 |
+| `anti-AD` 与 `BanAD`/`BanProgramAD` | 分别覆盖 556/566（98.2%）与 945/990（95.5%）；`BanAD` 补 23 条 keyword，`BanProgramAD` 补 1 条 keyword、10 条 DOMAIN、19 条 IP-CIDR → 保留两者作补充，排在 `anti-AD` 后 |
+| 华为/荣耀遥测与 `cn.mrs` | `hagezi` 华为列表 147 条中 143 条位于 `cn.mrs` 内 → 遥测规则排在 `cn.mrs`/`ProxyLite` 之前 |
+| 字节广告与 `anti-AD` | `anti-AD` 仅覆盖 52 条，缺少 `pangle.io`、`i18n-pglstatp.com`、`novelapp.ixigua.com`、`byteorge.com` 等 → 专项规则排在 `anti-AD` 后、`BanAD` 前 |
+| `category-ai-!cn` 与代理/国内规则 | 与 `ProxyLite` 双向重叠 38/61，与 `cn.mrs` 重叠 7 个国际站域名（`kimi.ai`、`minimax.io`、`qwen.ai` 等）→ AI 规则排最前，走独立 `🤖 AI服务` 组 |
+| `category-entertainment` 与直连/代理规则 | 与 `SteamCN` 重叠 15 条（`SteamCN` 排前直连，含 `steamchina.com`）、与 `UnBan` 重叠 2 条、与 `cn.mrs` 重叠 37 条、与 `ProxyMedia` 重叠 148 条 → `UnBan`、`SteamCN` 排其前，流媒体统一走 `📺 海外流媒体` 组 |
+| `cn.mrs` 与 `ProxyLite`/`ChinaDomain` | `ProxyLite` 与 `cn.mrs` 重叠 219 条（代理优先），`ChinaDomain` 与 `cn.mrs` 同去向直连且仍补 85 个独有域名 → `cn.mrs` 排在 `ProxyLite` 后，与 `ChinaDomain` 同位置 |
+| `geoip/cn` 与 `ChinaCompanyIp`/`GEOIP,CN` | `geoip/cn.mrs` 含 2,796 个 IPv4 + 874 个 IPv6 段，保留 `ChinaCompanyIp` 补 113 个国内云厂商 IP；原 `GEOIP,CN` 重复且依赖 mmdb → 注释 `GEOIP,CN`，改用 `geoip/cn.mrs` |
+
+### 模板结构自检
+
+- 18 条 URL 规则集全部唯一，12 个策略组名称唯一、无循环引用，规则集目标组均有定义，`FINAL` 在最后。
+- 自建规则集合并去重后 0 重复行；上游 ACL4SSR `.list` 存在少量自身重复行（`BanProgramAD` 6 条、`ProxyLite` 25 条、`ProxyMedia` 1 条、`ChinaDomain` 1 条），匹配到第一条即停，不影响结果。
+- 拦截组内部、代理组内部、直连组内部的重叠均同去向，无错误分流；跨类别重叠由上述顺序解决。
+- 通过 Concord `v0.1.1` 的 `concord -t` 与 `concord -t --android` 校验（0 warning）。
 
 ### 防泄露建议
 
@@ -187,6 +198,6 @@ node test-ini.mjs # 校验优化后的 ACL4SSR 模板
 - Concord 支持 `mrs`（`domain`/`ipcidr`）、`text`（`domain`/`classical`）、`AND`/`OR`/`NOT`、`NETWORK`、`DST-PORT`、`URL-REGEX`、`no-resolve`、`dns.fallback` 的 `#策略组` 后缀、`fallback-filter`、`fake-ip-filter`、`sniffer`、`smart` 组与 `empty-fallback`。
 - Subconverter 转换此模板时需支持 `.mrs` 规则集。
 - FlClash 需开启 **MITM** 并安装信任 CA 证书，`URL-REGEX` 与模块改写才能解密 HTTPS 生效。
-- Android VPN 若为白名单模式，需把目标 App 加入白名单；过滤系统遥测需改为黑名单/全局接管模式。
+- Android VPN 若为白名单模式（仅代理已选应用），需把目标 App 加入列表；过滤系统遥测需使用黑名单/全局接管模式。
 - 若 `bypassDomain` 包含 `*zhihu.com`、`*zhimg.com`、`*jd.com`、`*360buyimg.com`，对应 App 流量会绕过代理，相关去广告不生效。
 - 代理层可拦截广告联盟、素材、上报、独立广告接口与章末广告；App 主接口正文中混排的原生信息流/开屏广告无法 100% 去除。
