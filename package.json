@@ -6,6 +6,6 @@
   "scripts": {
     "sync": "node sync.mjs",
     "build": "node build.mjs",
-    "test": "node test.mjs && node test-acl4ssr.mjs"
+    "test": "node test.mjs && node test-ini.mjs"
   }
 }
