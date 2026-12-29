@@ -1,0 +1,13 @@
+# 华为/荣耀系统遥测与广告补充域名（纯域名，构建时转为 DOMAIN-SUFFIX 并与上游 hagezi 合并去重）
+# 来源：hagezi native.huawei-onlydomains.txt 未覆盖的常见广告/遥测域名
+hiad.vmall.com
+ad.hicloud.com
+metrics.data.hicloud.com
+metrics2.data.hicloud.com
+logservice.hicloud.com
+datacollector-dra.dt.hicloud.com
+adx-dre.op.hicloud.com
+events-dra.op.hicloud.com
+ads-drcn.platform.hihonorcloud.com
+ads-dra.platform.hihonorcloud.com
+rms-behavior-collect-drcn.hihonorcdn.com

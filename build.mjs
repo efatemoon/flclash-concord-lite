@@ -7,6 +7,7 @@ const config = JSON.parse(fs.readFileSync(path.join(root, 'config.json'), 'utf8'
 const patch = fs.readFileSync(path.join(root, 'patch/enhance.js'), 'utf8');
 
 const MIRROR_PREFIX = 'https://gh-proxy.org/';
+const REPO_RAW_BASE = 'https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/';
 const MRS_RULESETS = {
   antiAd: 'https://raw.githubusercontent.com/privacy-protection-tools/anti-ad.github.io/master/docs/mihomo.mrs',
   ai: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs',
@@ -55,6 +56,62 @@ function buildLite() {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, output, 'utf8');
   console.log(`Built ${path.relative(root, outPath)} (${output.length} chars)`);
+}
+
+function readDomainLines(filePath) {
+  const lines = fs.readFileSync(filePath, 'utf8').split(/\r?\n/);
+  const domains = new Set();
+  for (const raw of lines) {
+    const line = raw.trim().toLowerCase();
+    if (!line || line.startsWith('#') || line.startsWith('//')) continue;
+    const domain = line.replace(/^\|\|/, '').replace(/\^$/, '').replace(/^\*\./, '').replace(/^\+\./, '').replace(/^\./, '');
+    if (/^[a-z0-9.-]+$/.test(domain) && domain.includes('.')) domains.add(domain);
+  }
+  return domains;
+}
+
+function writeRuleList(outPath, title, sources, domains) {
+  const sorted = [...domains].sort();
+  const lines = [
+    `# ${title}`,
+    `# 自动生成，请勿直接手改；由以下来源合并去重生成，共 ${sorted.length} 条`,
+    ...sources.map((s) => `# 来源：${s}`),
+    ...sorted.map((d) => `DOMAIN-SUFFIX,${d}`),
+    '',
+  ];
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, lines.join('\n'), 'utf8');
+  console.log(`Built ${path.relative(root, outPath)} (${sorted.length} rules)`);
+}
+
+function buildRuleLists() {
+  const huaweiSources = [
+    'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.huawei-onlydomains.txt',
+    'sources/huawei-telemetry-extra.txt',
+  ];
+  const huaweiDomains = new Set();
+  for (const d of readDomainLines(path.join(root, 'upstream/hagezi-huawei-onlydomains.txt'))) huaweiDomains.add(d);
+  for (const d of readDomainLines(path.join(root, 'sources/huawei-telemetry-extra.txt'))) huaweiDomains.add(d);
+  writeRuleList(
+    path.join(root, 'dist/rules/huawei-telemetry.list'),
+    '华为/荣耀系统遥测与广告拦截规则集',
+    huaweiSources,
+    huaweiDomains,
+  );
+
+  const byteSources = [
+    'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.tiktok.extended-onlydomains.txt',
+    'sources/bytedance-ads-extra.txt',
+  ];
+  const byteDomains = new Set();
+  for (const d of readDomainLines(path.join(root, 'upstream/hagezi-tiktok-extended-onlydomains.txt'))) byteDomains.add(d);
+  for (const d of readDomainLines(path.join(root, 'sources/bytedance-ads-extra.txt'))) byteDomains.add(d);
+  writeRuleList(
+    path.join(root, 'dist/rules/bytedance-ads.list'),
+    '抖音/红果/番茄广告与追踪拦截规则集',
+    byteSources,
+    byteDomains,
+  );
 }
 
 function parseUpstreamIni(iniText) {
@@ -109,11 +166,15 @@ function buildAcl4ssrIni() {
   };
 
   const rulesetLine = (group, url) => `ruleset=${group},${url}`;
+  const huaweiUrl = mirrorUrl(`${REPO_RAW_BASE}dist/rules/huawei-telemetry.list`);
+  const bytedanceUrl = mirrorUrl(`${REPO_RAW_BASE}dist/rules/bytedance-ads.list`);
 
   const orderedRulesets = [
     rulesetLine('🎯 全球直连', getUrl('LocalAreaNetwork.list')),
     rulesetLine('🎯 全球直连', getUrl('UnBan.list')),
     rulesetLine('🛑 全球拦截', mirrorUrl(MRS_RULESETS.antiAd)),
+    rulesetLine('🛑 全球拦截', huaweiUrl),
+    rulesetLine('🛑 全球拦截', bytedanceUrl),
     rulesetLine('🛑 全球拦截', getUrl('BanAD.list')),
     rulesetLine('🛑 全球拦截', getUrl('BanProgramAD.list')),
     rulesetLine('🎯 全球直连', getUrl('GoogleCN.list')),
@@ -152,8 +213,9 @@ function buildAcl4ssrIni() {
   const lines = [
     '[custom]',
     '; Concord 内核适配版：规则集统一使用 gh-proxy.org 镜像；GEOIP,LAN 禁用；GEOIP,CN 由 geoip/cn.mrs 替代',
-    '; 分流顺序：私有直连 -> UnBan 放行 -> 广告拦截(anti-AD/BanAD/BanProgramAD) -> GoogleCN/SteamCN 直连 -> AI服务/海外流媒体代理 -> Telegram/ProxyMedia/ProxyLite 代理 -> ChinaDomain/cn.mrs/ChinaCompanyIp/geoip-cn 直连 -> FINAL 漏网之鱼',
-    '; 冲突处理：UnBan 在 anti-AD/BanAD/BanProgramAD 前；SteamCN 在 category-entertainment 前；AI 在 ProxyLite/ChinaDomain 前；cn.mrs 在 ProxyLite 后；GEOIP,CN 由 geoip/cn.mrs 去重替代',
+    '; 分流顺序：私有直连 -> UnBan 放行 -> 广告/遥测拦截(anti-AD/huawei-telemetry/bytedance-ads/BanAD/BanProgramAD) -> GoogleCN/SteamCN 直连 -> AI服务/海外流媒体代理 -> Telegram/ProxyMedia/ProxyLite 代理 -> ChinaDomain/cn.mrs/ChinaCompanyIp/geoip-cn 直连 -> FINAL 漏网之鱼',
+    '; 冲突处理：UnBan 在广告/遥测拦截前；华为/荣耀遥测与字节广告规则集在 cn.mrs/ProxyLite 前；SteamCN 在 category-entertainment 前；AI 在 ProxyLite/ChinaDomain 前；cn.mrs 在 ProxyLite 后；GEOIP,CN 由 geoip/cn.mrs 去重替代',
+    '; 华为/荣耀遥测与字节广告规则集通过本仓库 dist/rules/ 链接获取，由定时任务每 12 小时从上游同步生成',
     '; 上游来源：https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini_MultiCountry.ini',
     '',
     ';去广告：支持',
@@ -180,4 +242,5 @@ function buildAcl4ssrIni() {
 }
 
 buildLite();
+buildRuleLists();
 buildAcl4ssrIni();

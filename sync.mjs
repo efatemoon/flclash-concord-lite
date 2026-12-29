@@ -23,6 +23,24 @@ const targets = [
       (text.includes('ruleset=') && text.includes('custom_proxy_group=')) ||
       '缺少 ruleset= 或 custom_proxy_group=',
   },
+  {
+    dest: path.join(root, 'upstream/hagezi-huawei-onlydomains.txt'),
+    urls: [
+      'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.huawei-onlydomains.txt',
+      'https://gh-proxy.org/https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.huawei-onlydomains.txt',
+    ],
+    validate: (text) =>
+      text.split(/\r?\n/).some((l) => l.trim() && !l.trim().startsWith('#')) || '缺少有效域名行',
+  },
+  {
+    dest: path.join(root, 'upstream/hagezi-tiktok-extended-onlydomains.txt'),
+    urls: [
+      'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.tiktok.extended-onlydomains.txt',
+      'https://gh-proxy.org/https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.tiktok.extended-onlydomains.txt',
+    ],
+    validate: (text) =>
+      text.split(/\r?\n/).some((l) => l.trim() && !l.trim().startsWith('#')) || '缺少有效域名行',
+  },
 ];
 
 async function download(url) {

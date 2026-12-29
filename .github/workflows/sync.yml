@@ -9,6 +9,7 @@ on:
     paths:
       - 'config.json'
       - 'patch/**'
+      - 'sources/**'
       - 'build.mjs'
       - 'sync.mjs'
       - 'test.mjs'
@@ -50,9 +51,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if ! git diff --quiet -- upstream/concordScriptLite.js upstream/ACL4SSR_Online_Mini_MultiCountry.ini dist/concordScriptLite.js dist/ACL4SSR_Online_Mini_MultiCountry.ini; then
-            git add upstream/concordScriptLite.js upstream/ACL4SSR_Online_Mini_MultiCountry.ini dist/concordScriptLite.js dist/ACL4SSR_Online_Mini_MultiCountry.ini
-            git commit -m "自动同步上游脚本与模板并重新构建"
+          if ! git diff --quiet -- upstream/concordScriptLite.js upstream/ACL4SSR_Online_Mini_MultiCountry.ini upstream/hagezi-huawei-onlydomains.txt upstream/hagezi-tiktok-extended-onlydomains.txt dist/concordScriptLite.js dist/ACL4SSR_Online_Mini_MultiCountry.ini dist/rules/huawei-telemetry.list dist/rules/bytedance-ads.list; then
+            git add upstream/concordScriptLite.js upstream/ACL4SSR_Online_Mini_MultiCountry.ini upstream/hagezi-huawei-onlydomains.txt upstream/hagezi-tiktok-extended-onlydomains.txt dist/concordScriptLite.js dist/ACL4SSR_Online_Mini_MultiCountry.ini dist/rules/huawei-telemetry.list dist/rules/bytedance-ads.list
+            git commit -m "自动同步上游脚本、模板与规则源并重新构建"
             git push
             exit 0
           fi

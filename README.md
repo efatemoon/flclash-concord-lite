@@ -76,13 +76,27 @@ https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4S
 
 上游模板：`https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini_MultiCountry.ini`
 
-### 新增规则集（5 个）
+### 新增规则集（7 个，全部通过链接获取）
+
+用户提供的 5 个持续更新规则集：
 
 - `anti-ad.github.io/master/docs/mihomo.mrs`（广告拦截）
 - `MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs`（AI 服务）
 - `MetaCubeX/meta-rules-dat/meta/geo/geosite/category-entertainment.mrs`（海外流媒体）
 - `MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs`（国内域名，原需求重复列了两次，模板已去重为 1 条）
 - `MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs`（国内 IP，替代原 `GEOIP,CN`）
+
+自动生成并通过本仓库链接引用的 2 个持续更新规则集：
+
+- `dist/rules/huawei-telemetry.list`（华为/荣耀系统遥测与广告拦截，由 `hagezi native.huawei-onlydomains.txt` + `sources/huawei-telemetry-extra.txt` 每 12 小时合并去重生成）
+- `dist/rules/bytedance-ads.list`（抖音/红果/番茄广告与追踪拦截，由 `hagezi native.tiktok.extended-onlydomains.txt` + `sources/bytedance-ads-extra.txt` 每 12 小时合并去重生成）
+
+两个规则集链接：
+
+```text
+https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/rules/huawei-telemetry.list
+https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/rules/bytedance-ads.list
+```
 
 全部规则集 URL（含原模板 11 个 ACL4SSR `.list`）统一加 `https://gh-proxy.org/` 镜像前缀，避免 raw 拉取失败。
 
@@ -96,11 +110,12 @@ https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4S
 - `geosite/cn`（108,628 域名）覆盖 `ChinaDomain` 494+419 个（保留 `ChinaDomain` 补充约 72 个独有域名），与 `ProxyLite` 有 2 exact + 217 覆盖 + 3 列表覆盖，因此 **cn.mrs 放在 ProxyLite 之后、与 ChinaDomain 同位置**，保持代理优先、国内直连兜底。
 - `geoip/cn`（3,670 合并 IP 段）覆盖 `ChinaCompanyIp` 75 个完整 + 20 个部分 / 208 个 CIDR，保留 `ChinaCompanyIp` 补充 113 个未覆盖的国内云厂商 IP；原 `GEOIP,CN` 与 `geoip/cn.mrs` 重复且 Concord 的 GEOIP 仅读 mmdb，已注释掉 `GEOIP,CN` 由 `geoip/cn.mrs` 替代。
 - `GEOIP,LAN` 在 Concord 下不支持（mmdb 无 LAN 代码），保持注释；私有 IP 已由 `LocalAreaNetwork.list` 覆盖。
+- `anti-AD` 已覆盖部分字节与华为域名，但缺少 `pangle.io`、`i18n-pglstatp.com`、`log.snssdk.com`、`novelapp.ixigua.com`、`byteorge.com`、`ad.hicloud.com` 等；专项规则集补齐这些域名，并放在 `anti-AD` 之后、`BanAD`/`BanProgramAD` 之前。`hagezi-huawei` 147 条中有 143 条位于 `geosite/cn` 内，因此华为/荣耀遥测规则集必须排在 `cn.mrs` 之前；两者与 `UnBan` 无冲突，`UnBan` 仍最前。
 
 ### 最终规则顺序
 
 ```text
-LocalAreaNetwork(直连) -> UnBan(放行) -> anti-AD/BanAD/BanProgramAD(拦截)
+LocalAreaNetwork(直连) -> UnBan(放行) -> anti-AD -> huawei-telemetry -> bytedance-ads -> BanAD/BanProgramAD(拦截)
 -> GoogleCN/SteamCN(直连) -> category-ai-!cn(AI服务) -> category-entertainment(海外流媒体)
 -> Telegram(节点选择) -> ProxyMedia(海外流媒体) -> ProxyLite(节点选择)
 -> ChinaDomain -> cn.mrs -> ChinaCompanyIp -> geoip/cn.mrs(直连)
@@ -123,8 +138,9 @@ LocalAreaNetwork(直连) -> UnBan(放行) -> anti-AD/BanAD/BanProgramAD(拦截)
 工作流：[`.github/workflows/sync.yml`](.github/workflows/sync.yml)
 
 - 每 12 小时运行一次（cron `17 */12 * * *`，UTC 00:17 / 12:17）
-- 同步 `concordScriptLite.js` 与 `ACL4SSR_Online_Mini_MultiCountry.ini` 两个上游
-- 支持 `workflow_dispatch` 手动触发；修改 `config.json`、`patch/`、构建或测试脚本后 push 也会触发重建
+- 同步 4 个上游：`concordScriptLite.js`、`ACL4SSR_Online_Mini_MultiCountry.ini`、`hagezi native.huawei-onlydomains.txt`、`hagezi native.tiktok.extended-onlydomains.txt`
+- 构建时自动合并去重生成 `dist/rules/huawei-telemetry.list` 与 `dist/rules/bytedance-ads.list`，模板通过本仓库 raw 链接引用，上游更新后自动生效
+- 支持 `workflow_dispatch` 手动触发；修改 `config.json`、`patch/`、`sources/`、构建或测试脚本后 push 也会触发重建
 - **保活机制**：GitHub 会在仓库连续 60 天无提交活动后自动停用定时任务；工作流在无上游变化且距上次提交满 30 天时自动提交 `state/heartbeat.json` 心跳，避免定时任务被停用
 
 ## 本地运行
@@ -145,10 +161,16 @@ node test-ini.mjs # 校验优化后的 ACL4SSR 模板
 ├── .github/workflows/sync.yml            # 12 小时同步 + 构建 + 测试 + 保活
 ├── config.json                           # 精简增强版功能开关
 ├── patch/enhance.js                      # 精简增强版注入逻辑
+├── sources/huawei-telemetry-extra.txt    # 华为/荣耀遥测补充域名源
+├── sources/bytedance-ads-extra.txt       # 抖音/红果/番茄广告补充域名源
 ├── upstream/concordScriptLite.js         # 上游精简版脚本（自动同步）
 ├── upstream/ACL4SSR_Online_Mini_MultiCountry.ini # 上游 ACL4SSR 模板（自动同步）
+├── upstream/hagezi-huawei-onlydomains.txt # 上游华为/荣耀追踪器列表（自动同步）
+├── upstream/hagezi-tiktok-extended-onlydomains.txt # 上游字节追踪器列表（自动同步）
 ├── dist/concordScriptLite.js             # 精简增强版最终脚本
 ├── dist/ACL4SSR_Online_Mini_MultiCountry.ini # 优化后的 ACL4SSR 模板
+├── dist/rules/huawei-telemetry.list      # 自动生成的华为/荣耀遥测规则集
+├── dist/rules/bytedance-ads.list         # 自动生成的抖音/红果/番茄广告规则集
 ├── build.mjs                             # 构建脚本
 ├── sync.mjs                              # 上游拉取脚本
 ├── test.mjs                              # 精简增强版自检
