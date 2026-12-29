@@ -155,7 +155,7 @@ LocalAreaNetwork(直连) -> UnBan(放行)
 - 同步 4 个上游：`concordScriptLite.js`、`ACL4SSR_Online_Mini_MultiCountry.ini`、`hagezi native.huawei-onlydomains.txt`、`hagezi native.tiktok.extended-onlydomains.txt`（raw 失败时自动回退 `gh-proxy.org`）
 - 构建时合并去重生成 `dist/rules/*.list`，上游更新后模板通过仓库链接自动生效
 - 支持 `workflow_dispatch` 手动触发；修改 `config.json`、`patch/`、`sources/`、构建或测试脚本后 push 也会触发重建
-- **保活**：GitHub 会在仓库连续 60 天无提交后停用定时任务；工作流在无上游变化且距上次提交满 30 天时自动提交 `state/heartbeat.json` 心跳
+- **保活**：GitHub 会在仓库连续 60 天无提交后停用定时任务；工作流包含独立的 `keepalive` job，即使同步/构建失败也会运行，在距上次提交满 30 天时自动提交 `state/heartbeat.json` 心跳
 
 ## 本地运行
 

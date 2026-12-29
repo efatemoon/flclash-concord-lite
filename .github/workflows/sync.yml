@@ -6,6 +6,8 @@ on:
     - cron: '17 */12 * * *'
   workflow_dispatch:
   push:
+    branches:
+      - main
     paths:
       - 'config.json'
       - 'patch/**'
@@ -46,7 +48,8 @@ jobs:
           node test.mjs
           node test-ini.mjs
 
-      - name: Commit updates and keepalive
+      - name: Commit updates
+        if: github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -54,16 +57,37 @@ jobs:
           if ! git diff --quiet -- upstream/concordScriptLite.js upstream/ACL4SSR_Online_Mini_MultiCountry.ini upstream/hagezi-huawei-onlydomains.txt upstream/hagezi-tiktok-extended-onlydomains.txt dist/concordScriptLite.js dist/ACL4SSR_Online_Mini_MultiCountry.ini dist/rules/huawei-telemetry.list dist/rules/bytedance-ads.list; then
             git add upstream/concordScriptLite.js upstream/ACL4SSR_Online_Mini_MultiCountry.ini upstream/hagezi-huawei-onlydomains.txt upstream/hagezi-tiktok-extended-onlydomains.txt dist/concordScriptLite.js dist/ACL4SSR_Online_Mini_MultiCountry.ini dist/rules/huawei-telemetry.list dist/rules/bytedance-ads.list
             git commit -m "自动同步上游脚本、模板与规则源并重新构建"
-            git push
-            exit 0
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "上游无变化，无需提交"
           fi
+
+  keepalive:
+    needs: sync
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Keep scheduled workflow alive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           LAST_COMMIT=$(git log -1 --format=%ct 2>/dev/null || echo 0)
           NOW=$(date +%s)
-          if [ $((NOW - LAST_COMMIT)) -ge 2592000 ]; then
-            mkdir -p state
-            printf '{"last_keepalive":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > state/heartbeat.json
-            git add state/heartbeat.json
-            git commit -m "保活提交：更新心跳时间，防止定时任务停用"
-            git push
+          if [ $((NOW - LAST_COMMIT)) -lt 2592000 ]; then
+            echo "距上次提交不足 30 天，跳过保活提交"
+            exit 0
           fi
+
+          mkdir -p state
+          printf '{"last_keepalive":"%s"}\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > state/heartbeat.json
+          git add state/heartbeat.json
+          git commit -m "保活提交：更新心跳时间，防止定时任务停用"
+          git pull --rebase origin main
+          git push origin HEAD:main
