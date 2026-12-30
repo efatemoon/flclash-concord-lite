@@ -1,0 +1,6 @@
+# 推送通知域名直连白名单（避免误拦截推送导致消息延迟/丢失）
+# 自动生成，请勿直接手改；由以下来源合并去重生成，共 3 条
+# 来源：sources/push-bypass.txt
+DOMAIN-SUFFIX,push-api.cloud.hihonor.com
+DOMAIN-SUFFIX,push-api.cloud.huawei.com
+DOMAIN-SUFFIX,xmpush.xiaomi.com

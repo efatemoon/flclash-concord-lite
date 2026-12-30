@@ -1,0 +1,5 @@
+# 推送通知域名直连白名单
+# 构建时转为 DOMAIN-SUFFIX 规则集，放在 UnBan 之后、广告拦截之前，避免推送服务被拦截规则误伤导致通知延迟或丢失
+xmpush.xiaomi.com
+push-api.cloud.huawei.com
+push-api.cloud.hihonor.com

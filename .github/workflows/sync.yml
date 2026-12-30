@@ -28,6 +28,7 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -54,9 +55,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if ! git diff --quiet -- upstream/concordScriptLite.js upstream/ACL4SSR_Online_Mini_MultiCountry.ini upstream/hagezi-huawei-onlydomains.txt upstream/hagezi-tiktok-extended-onlydomains.txt dist/; then
+          if ! git diff --quiet -- upstream/GoogleCN.list upstream/UnBan.list upstream/ChinaDomain.list upstream/SteamCN.list upstream/ACL4SSR_Online_Mini_MultiCountry.ini upstream/hagezi-huawei-onlydomains.txt upstream/hagezi-tiktok-extended-onlydomains.txt dist/; then
             git add upstream/ dist/
-            git commit -m "自动同步上游脚本、模板与规则源并重新构建"
+            git commit -m "自动同步上游模板、Google直连列表与规则源并重新构建"
             git pull --rebase origin main
             git push origin HEAD:main
           else
@@ -67,6 +68,7 @@ jobs:
     needs: sync
     if: ${{ always() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:

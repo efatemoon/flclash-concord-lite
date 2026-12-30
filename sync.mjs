@@ -6,12 +6,36 @@ const root = path.dirname(fileURLToPath(import.meta.url));
 
 const targets = [
   {
-    dest: path.join(root, 'upstream/concordScriptLite.js'),
+    dest: path.join(root, 'upstream/GoogleCN.list'),
     urls: [
-      'https://raw.githubusercontent.com/AIsouler/MyClash/main/Script/concordScriptLite.js',
-      'https://gh-proxy.org/https://raw.githubusercontent.com/AIsouler/MyClash/main/Script/concordScriptLite.js',
+      'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list',
+      'https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list',
     ],
-    validate: (text) => /\bfunction\s+main\s*\(\s*config\s*\)/.test(text) || '缺少 function main(config)',
+    validate: (text) => text.includes('DOMAIN-SUFFIX,') || '缺少 DOMAIN-SUFFIX 规则行',
+  },
+  {
+    dest: path.join(root, 'upstream/UnBan.list'),
+    urls: [
+      'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/UnBan.list',
+      'https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/UnBan.list',
+    ],
+    validate: (text) => text.includes('DOMAIN') || '缺少 DOMAIN 规则行',
+  },
+  {
+    dest: path.join(root, 'upstream/ChinaDomain.list'),
+    urls: [
+      'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list',
+      'https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list',
+    ],
+    validate: (text) => text.includes('DOMAIN') || '缺少 DOMAIN 规则行',
+  },
+  {
+    dest: path.join(root, 'upstream/SteamCN.list'),
+    urls: [
+      'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/SteamCN.list',
+      'https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/SteamCN.list',
+    ],
+    validate: (text) => text.includes('DOMAIN') || '缺少 DOMAIN 规则行',
   },
   {
     dest: path.join(root, 'upstream/ACL4SSR_Online_Mini_MultiCountry.ini'),
@@ -71,6 +95,10 @@ async function syncTarget(target) {
     }
   }
   if (!content) {
+    if (fs.existsSync(target.dest)) {
+      console.warn(`全部上游地址获取失败，沿用已有文件 ${path.basename(target.dest)}: ${lastErr?.message}`);
+      return;
+    }
     throw new Error(`全部上游地址获取失败 (${path.basename(target.dest)}): ${lastErr?.message}`);
   }
   fs.mkdirSync(path.dirname(target.dest), { recursive: true });

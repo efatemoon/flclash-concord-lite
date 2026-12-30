@@ -24,11 +24,11 @@ const groupLines = lines.filter((l) => l.startsWith('custom_proxy_group='));
 
 // 1. 必需规则集存在且无重复 URL
 const alwaysExpected = [
+  'efatemoon/flclash-concord-lite/main/dist/rules/push-bypass.list',
   'efatemoon/flclash-concord-lite/main/dist/rules/cn-ai-direct.list',
   'MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs',
   'MetaCubeX/meta-rules-dat/meta/geo/geosite/category-entertainment.mrs',
   'MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs',
-  'MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs',
 ];
 const optionalExpected = [
   ['privacy-protection-tools/anti-ad.github.io/master/docs/mihomo.mrs', adMode === 'full'],
@@ -68,6 +68,7 @@ const findIdx = (needle) => activeRulesetLines.findIndex((l) => l.includes(needl
 const orderedNeedles = [
   'LocalAreaNetwork.list',
   'UnBan.list',
+  'push-bypass.list',
   'cn-ai-direct.list',
   ...(adMode === 'full' ? ['mihomo.mrs'] : ['adrules-mihomo.mrs']),
   ...(includeBrand ? ['huawei-telemetry.list', 'bytedance-ads.list'] : []),
@@ -83,7 +84,6 @@ const orderedNeedles = [
   'ChinaDomain.list',
   'geosite/cn.mrs',
   'ChinaCompanyIp.list',
-  'geoip/cn.mrs',
 ];
 let prev = -1;
 for (const needle of orderedNeedles) {
@@ -94,6 +94,8 @@ for (const needle of orderedNeedles) {
 assert.ok(findIdx('cn-ai-direct.list') < findIdx(adMode === 'full' ? 'mihomo.mrs' : 'adrules-mihomo.mrs'), `${fileName}: 国产 AI 直连必须在广告拦截之前`);
 assert.ok(findIdx('cn-ai-direct.list') < findIdx('category-ai-!cn.mrs'), `${fileName}: 国产 AI 直连必须在海外 AI 代理之前`);
 assert.ok(findIdx('UnBan.list') < findIdx('BanAD.list'), `${fileName}: UnBan 必须在拦截规则集之前`);
+assert.ok(findIdx('UnBan.list') < findIdx('push-bypass.list'), `${fileName}: 推送白名单应在 UnBan 之后`);
+assert.ok(findIdx('push-bypass.list') < findIdx(adMode === 'full' ? 'mihomo.mrs' : 'adrules-mihomo.mrs'), `${fileName}: 推送白名单必须在广告拦截之前`);
 if (includeBrand) {
   assert.ok(findIdx('UnBan.list') < findIdx('huawei-telemetry.list'), `${fileName}: UnBan 必须在华为遥测规则集之前`);
   assert.ok(findIdx('huawei-telemetry.list') < findIdx('geosite/cn.mrs'), `${fileName}: 华为遥测必须在 cn.mrs 之前`);
@@ -106,14 +108,12 @@ else assert.ok(findIdx('adrules-mihomo.mrs') < findIdx('geosite/cn.mrs'), `${fil
 assert.ok(findIdx('ProxyLite.list') < findIdx('geosite/cn.mrs'), 'cn.mrs 必须在 ProxyLite 之后');
 assert.ok(activeRulesetLines[activeRulesetLines.length - 1].endsWith('[]FINAL'), `${fileName}: FINAL 应为最后一条有效规则`);
 
-// 4. GEOIP,LAN / GEOIP,CN 必须保持注释
-assert.ok(!activeRulesetLines.some((l) => l.includes('GEOIP,LAN')), `${fileName}: GEOIP,LAN 必须保持注释`);
-assert.ok(!activeRulesetLines.some((l) => l.includes('GEOIP,CN')), `${fileName}: GEOIP,CN 必须保持注释，由 geoip/cn.mrs 替代`);
-assert.ok(ini.includes(';ruleset=🎯 全球直连,[]GEOIP,LAN'));
-assert.ok(ini.includes(';ruleset=🎯 全球直连,[]GEOIP,CN'));
+// 4. 通用模板：保留原生 GEOIP,CN；GEOIP,LAN 维持上游注释状态（引擎适配交给覆写脚本）
+assert.ok(activeRulesetLines.some((l) => l === 'ruleset=🎯 全球直连,[]GEOIP,CN'), '应保留原生 GEOIP,CN 规则');
+assert.ok(activeRulesetLines[activeRulesetLines.length - 1].endsWith('[]FINAL'), `${fileName}: FINAL 应为最后一条有效规则`);
 
-// 5. 策略组：原 10 个 + AI服务 + 海外流媒体 = 12 个；带品牌变体另加 2 个专项组；全部变体为 4 个地区组各加 1 个 Concord smart 智能选择组
-const expectedGroups = 12 + (includeBrand ? 2 : 0) + 4;
+// 5. 策略组：原 10 个 + AI服务 + 海外流媒体 = 12 个；带品牌变体另加 2 个专项组
+const expectedGroups = 12 + (includeBrand ? 2 : 0);
 assert.equal(groupLines.length, expectedGroups, `应有 ${expectedGroups} 个策略组，实际 ${groupLines.length}`);
 const groupMap = new Map(groupLines.map((l) => {
   const parts = l.slice('custom_proxy_group='.length).split('`');
@@ -130,21 +130,6 @@ const mediaGroup = groupMap.get('📺 海外流媒体');
 assert.equal(mediaGroup[1], 'select');
 assert.equal(mediaGroup[2], '[]🚀 节点选择');
 assert.ok(!mediaGroup.join('`').includes('DIRECT'), '海外流媒体组不应包含 DIRECT');
-
-// 5.1 Concord smart 智能选择组：4 个地区组各配 1 个，隐藏且与地区组同节点范围（地区内选路）
-for (const [base, pattern] of [
-  ['🇭🇰 香港节点', '(港|HK|hk|Hong Kong|HongKong|hongkong)'],
-  ['🇯🇵 日本节点', '(日本|川日|东京|大阪|泉日|埼玉|沪日|深日|[^-]日|JP|Japan)'],
-  ['🇸🇬 狮城节点', '(新加坡|坡|狮城|SG|Singapore)'],
-  ['🇺🇲 美国节点', '(美|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|US|United States)'],
-]) {
-  const smartName = base.replace('节点', '-智能选择');
-  const smart = groupMap.get(smartName);
-  assert.ok(smart, `缺少 smart 智能选择组: ${smartName}`);
-  assert.equal(smart[1], 'smart', `${smartName} 应为 smart 类型`);
-  assert.equal(smart[2], pattern, `${smartName} 节点范围应与地区组一致`);
-  assert.ok(smart.join('`').includes('hidden:true'), `${smartName} 应隐藏`);
-}
 
 // 5.2 品牌专项组：带品牌变体存在且可选 DIRECT，规则集指向专项组
 if (includeBrand) {
@@ -163,24 +148,17 @@ if (includeBrand) {
   assert.equal(teleIdx, -1, '无品牌变体不应有华为遥测规则集');
 }
 
-// 5.3 图标后缀：所有有图标映射的组都必须带 icon: 参数，指向 lishiyaa0/FlClash-icons
-for (const [name, parts] of groupMap) {
-  const isSmart = parts[1] === 'smart';
-  const iconParam = parts.find((p) => p.startsWith('icon:'));
-  if (isSmart && name.endsWith('-智能选择')) {
-    assert.ok(iconParam && iconParam === 'icon:https://raw.githubusercontent.com/lishiyaa0/FlClash-icons/main/color/Magic.png', `${name} 智能选择组应用 Magic 图标`);
-  } else {
-    assert.ok(iconParam, `${name} 应带 icon 图标参数`);
-    assert.ok(iconParam.startsWith('icon:https://raw.githubusercontent.com/lishiyaa0/FlClash-icons/main/'), `${name} 图标应指向 FlClash-icons 仓库`);
-  }
+// 5.3 图标属于 FlClash 客户端特性，不写入通用 ini（由覆写脚本按组名写入）
+for (const line of groupLines) {
+  assert.ok(!line.includes('icon:'), `${fileName}: 通用 ini 不应写非标准 icon: 参数: ${line}`);
+  assert.ok(!line.includes('`smart`'), `${fileName}: 通用 ini 不应写 Concord 专属 smart 组: ${line}`);
 }
 
-// 5.4 自动选择：smart 类型且节点范围为多地区合集（非全部节点，防跨区漂移）
+// 5.4 自动选择：url-test 类型且节点范围为多地区合集（非全部节点，防跨区漂移），保持引擎通用
 const auto = groupMap.get('♻️ 自动选择');
-assert.equal(auto[1], 'smart', '自动选择应为 smart 类型');
+assert.equal(auto[1], 'url-test', '自动选择应为 url-test 类型（smart 适配由覆写脚本承担）');
 assert.ok(auto[2].includes('Hong Kong') && auto[2].includes('Singapore'), '自动选择节点范围应覆盖各地区');
 assert.notEqual(auto[2], '.*', '自动选择不应引用全部节点');
-assert.ok(!auto.join('`').includes('hidden:true'), '自动选择应显示在面板');
 
 // 6. 生成的专项规则集文件校验
 }
@@ -188,12 +166,15 @@ assert.ok(!auto.join('`').includes('hidden:true'), '自动选择应显示在面�
 function verifyRuleLists() {
 const huaweiList = fs.readFileSync(path.join(root, 'dist/rules/huawei-telemetry.list'), 'utf8');
 const byteList = fs.readFileSync(path.join(root, 'dist/rules/bytedance-ads.list'), 'utf8');
+const pushList = fs.readFileSync(path.join(root, 'dist/rules/push-bypass.list'), 'utf8');
 for (const [label, content, mustHave] of [
   ['huawei-telemetry.list', huaweiList, ['DOMAIN-SUFFIX,ad.hicloud.com', 'DOMAIN-SUFFIX,metrics.data.hicloud.com', 'DOMAIN-SUFFIX,ads-drcn.platform.hihonorcloud.com']],
   ['bytedance-ads.list', byteList, ['DOMAIN-SUFFIX,pangle.io', 'DOMAIN-SUFFIX,novelapp.ixigua.com', 'DOMAIN-SUFFIX,byteorge.com', 'DOMAIN-SUFFIX,pangolin-sdk-toutiao.com']],
+  ['push-bypass.list', pushList, ['DOMAIN-SUFFIX,xmpush.xiaomi.com', 'DOMAIN-SUFFIX,push-api.cloud.huawei.com', 'DOMAIN-SUFFIX,push-api.cloud.hihonor.com']],
 ]) {
   const active = content.split(/\r?\n/).filter((l) => l.trim() && !l.startsWith('#'));
-  assert.ok(active.length > 100, `${label} 规则数过少: ${active.length}`);
+  const minRules = label === 'push-bypass.list' ? 3 : 100;
+  assert.ok(active.length >= minRules, `${label} 规则数过少: ${active.length}`);
   for (const line of active) {
     assert.match(line, /^DOMAIN-SUFFIX,[a-z0-9.-]+$/, `${label} 存在非法规则行: ${line}`);
   }
@@ -201,5 +182,56 @@ for (const [label, content, mustHave] of [
   for (const needle of mustHave) {
     assert.ok(active.includes(needle), `${label} 缺少关键规则: ${needle}`);
   }
+}
+
+// google-cn-direct.list：应等于上游 GoogleCN.list 去掉 5 条实测失效域名，随上游更新
+const excluded = new Set([
+  '2mdn.net',
+  'googletagservices.com',
+  'settings.crashlytics.com',
+  'toolbarqueries.google.com',
+  'tools.l.google.com',
+]);
+const upstreamGoogle = fs
+  .readFileSync(path.join(root, 'upstream/GoogleCN.list'), 'utf8')
+  .split(/\r?\n/)
+  .map((l) => l.trim())
+  .filter((l) => l && !l.startsWith('#') && !l.startsWith('//'))
+  .map((l) => {
+    const m = l.match(/^(?:DOMAIN-SUFFIX|DOMAIN),([^,\s]+)/i);
+    return m ? m[1].toLowerCase() : null;
+  })
+  .filter(Boolean);
+const expectedGoogle = [...new Set(upstreamGoogle)].filter((d) => !excluded.has(d)).sort();
+const googleActive = fs
+  .readFileSync(path.join(root, 'dist/rules/google-cn-direct.list'), 'utf8')
+  .split(/\r?\n/)
+  .filter((l) => l.trim() && !l.startsWith('#'));
+const googleDomains = googleActive.map((l) => l.replace(/^DOMAIN-SUFFIX,/, '')).sort();
+assert.deepEqual(googleDomains, expectedGoogle, 'google-cn-direct 应等于上游列表剔除实测失效项');
+for (const d of excluded) {
+  assert.ok(!googleDomains.includes(d), `google-cn-direct 不应包含实测失效域名: ${d}`);
+}
+for (const d of ['dl.google.com', 'crl.pki.goog', 'recaptcha.net', '265.com']) {
+  assert.ok(googleDomains.includes(d), `google-cn-direct 缺少核心可达域名: ${d}`);
+}
+
+// direct-domains.yaml：供脚本 DNS nameserver-policy 使用的 domain 规则集（yaml payload，+.domain 语法）
+const directDnsText = fs.readFileSync(path.join(root, 'dist/rules/direct-domains.yaml'), 'utf8');
+assert.ok(directDnsText.includes('payload:'), 'direct-domains.yaml 应包含 payload 列表');
+const directDns = directDnsText
+  .split(/\r?\n/)
+  .filter((l) => l.trim().startsWith('- '))
+  .map((l) => l.trim().replace(/^- ['"]?/, '').replace(/['"]?$/, ''));
+assert.ok(directDns.length > 600, 'direct-domains.yaml 数量异常');
+for (const domain of directDns) {
+  assert.match(domain, /^\+\.[a-z0-9.-]+$/, `direct-domains.yaml 存在非法项: ${domain}`);
+}
+assert.equal(new Set(directDns).size, directDns.length, 'direct-domains.yaml 不应有重复');
+for (const domain of ['+.dl.google.com', '+.crl.pki.goog', '+.moonshot.cn', '+.xmpush.xiaomi.com', '+.bokecc.com', '+.ol.epicgames.com', '+.csgo.wmsj.cn']) {
+  assert.ok(directDns.includes(domain), `direct-domains.yaml 缺少直连域名: ${domain}`);
+}
+for (const d of excluded) {
+  assert.ok(!directDns.includes(`+.${d}`), `direct-domains.yaml 不应包含实测失效域名: ${d}`);
 }
 }

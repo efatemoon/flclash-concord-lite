@@ -8,36 +8,12 @@ const patch = fs.readFileSync(path.join(root, 'patch/enhance.js'), 'utf8');
 
 const MIRROR_PREFIX = 'https://gh-proxy.org/';
 const REPO_RAW_BASE = 'https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/';
-const ICON_BASE = 'https://raw.githubusercontent.com/lishiyaa0/FlClash-icons/main/mihomo/';
-// 策略组图标：与组名前缀精确匹配，全取自 mihomo 套件（已逐个校验 URL 存在）
-const GROUP_ICONS = {
-  '🚀 节点选择': 'select.png',
-  '♻️ 自动选择': 'networktest.png',
-  '🚀 手动切换': 'all.png',
-  '🎯 全球直连': 'direct.png',
-  '🛑 全球拦截': 'block.png',
-  '🐟 漏网之鱼': 'match.png',
-  '🇭🇰 香港节点': 'Hongkong.png',
-  '🇯🇵 日本节点': 'Japan_1.png',
-  '🇸🇬 狮城节点': 'Singapore.png',
-  '🇺🇲 美国节点': 'America.png',
-  '🤖 AI服务': '../color/AIA.png',
-  '📺 海外流媒体': '../dark/GlobalMedia.png',
-  '🛡️ 遥测拦截': '../dark/Hijacking.png',
-  '📺 字节去广告': '../color/AdBlack.png',
-  // 地区智能选择组：按「地区-智能选择」命名规则生成，用色版 Magic 图标
-  '🇭🇰 香港-智能选择': '../color/Magic.png',
-  '🇯🇵 日本-智能选择': '../color/Magic.png',
-  '🇸🇬 狮城-智能选择': '../color/Magic.png',
-  '🇺🇲 美国-智能选择': '../color/Magic.png',
-};
 const MRS_RULESETS = {
   antiAd: 'https://raw.githubusercontent.com/privacy-protection-tools/anti-ad.github.io/master/docs/mihomo.mrs',
   adRules: 'https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules-mihomo.mrs',
   ai: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs',
   entertainment: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-entertainment.mrs',
   cn: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs',
-  cnIp: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs',
 };
 
 function mirrorUrl(url) {
@@ -47,32 +23,15 @@ function mirrorUrl(url) {
 }
 
 function buildLite() {
-  const upstreamPath = path.join(root, 'upstream/concordScriptLite.js');
   const outPath = path.join(root, 'dist/concordScriptLite.js');
-  const upstream = fs.readFileSync(upstreamPath, 'utf8');
-
-  const mainRe = /\bfunction\s+main\s*\(\s*config\s*\)\s*\{/g;
-  const matches = upstream.match(mainRe) || [];
-  if (matches.length !== 1) {
-    throw new Error(`上游脚本应恰好包含 1 处 function main(config) 定义，实际找到 ${matches.length} 处`);
-  }
-
-  const renamed = upstream.replace(
-    /\bfunction\s+main\s*\(\s*config\s*\)\s*\{/,
-    'function __upstreamMain(config) {',
-  );
-
   const output = [
-    '// 自动生成文件：由 upstream/concordScriptLite.js + patch/enhance.js + config.json 构建，请勿直接手改。',
+    '// 自动生成文件：由 patch/enhance.js + config.json 构建，请勿直接手改。',
     `const ENHANCEMENT_OPTIONS = ${JSON.stringify(config, null, 2)};`,
     '',
-    renamed.trimEnd(),
-    '',
-    '// === 增强层 ===',
     patch.trim(),
     '',
     'function main(config) {',
-    '  return applyConcordEnhancements(__upstreamMain(config), ENHANCEMENT_OPTIONS);',
+    '  return applyConcordEnhancements(config, ENHANCEMENT_OPTIONS);',
     '}',
     '',
   ].join('\n');
@@ -88,7 +47,8 @@ function readDomainLines(filePath) {
   for (const raw of lines) {
     const line = raw.trim().toLowerCase();
     if (!line || line.startsWith('#') || line.startsWith('//')) continue;
-    const domain = line.replace(/^\|\|/, '').replace(/\^$/, '').replace(/^\*\./, '').replace(/^\+\./, '').replace(/^\./, '');
+    const stripped = line.replace(/^(?:(?:domain-suffix|domain|host),)/i, '');
+    const domain = stripped.replace(/^\|\|/, '').replace(/\^$/, '').replace(/^\*\./, '').replace(/^\+\./, '').replace(/^\./, '');
     if (/^[a-z0-9.-]+$/.test(domain) && domain.includes('.')) domains.add(domain);
   }
   return domains;
@@ -149,45 +109,60 @@ function buildRuleLists() {
     byteDomains,
   );
 
-  // Google 直连白名单：上游 GoogleCN.list 30 条中，2024 后实测仅下列域名在国内可直连。
-  // 分三类保留：证书基础设施（crl/ocsp，Chrome 必需低延迟）、下载 CDN（dl/cache.pack，有国内边缘）、
-  // 特定服务（recaptcha.net 接入点、mtalk Play 推送 5228 端口直连可达、265.com）。
-  // 其余（tools、safebrowsing-cache 等 HTTP 可达但无实际用途）与 .l.google.com 家族（实测被墙）全部改走代理。
-  const googleCnDirect = [
-    // 证书基础设施：Chrome/系统级校验，直连快且必要
-    'crl.pki.goog',
-    'ocsp.pki.goog',
-    // 下载 CDN：国内有边缘节点
-    'dl.google.com',
-    'cache.pack.google.com',
-    // 特定服务接入点：国内可达
-    'recaptcha.net',
-    '265.com',
-    // Google Play 推送（5228 端口实测国内直连可达，不直连会导致推送延迟/掉线）
-    'mtalk.google.com',
-    'alt1-mtalk.google.com',
-    'alt2-mtalk.google.com',
-    'alt3-mtalk.google.com',
-    'alt4-mtalk.google.com',
-    'alt5-mtalk.google.com',
-    'alt6-mtalk.google.com',
-    'alt7-mtalk.google.com',
-    'alt8-mtalk.google.com',
-  ];
+  const pushSources = ['sources/push-bypass.txt'];
+  const pushDomains = new Set();
+  for (const d of readDomainLines(path.join(root, 'sources/push-bypass.txt'))) pushDomains.add(d);
+  writeRuleList(
+    path.join(root, 'dist/rules/push-bypass.list'),
+    '推送通知域名直连白名单（避免误拦截推送导致消息延迟/丢失）',
+    pushSources,
+    pushDomains,
+  );
+
+  // Google 直连白名单：以上游 GoogleCN.list（12h 自动同步）为主，仅剔除 2026-12-30 本机逐一实测确认失效的 5 条：
+  // 2mdn.net / googletagservices.com / settings.crashlytics.com（DNS 无法解析，且 2mdn 为广告联盟）；
+  // toolbarqueries.google.com / tools.l.google.com（443 连接超时，直连会拖慢请求）。
+  // 其余条目（含证书 crl/ocsp.pki.goog、下载 dl/cache.pack.google.com、mtalk* 5228 推送、recaptcha.net、
+  // dl.l.google.com、tools.google.com、safebrowsing-cache.google.com 等）经实测可达，随上游更新自动生效。
+  const googleCnExcluded = new Set([
+    '2mdn.net',
+    'googletagservices.com',
+    'settings.crashlytics.com',
+    'toolbarqueries.google.com',
+    'tools.l.google.com',
+  ]);
+  const googleCnDomains = new Set();
+  for (const d of readDomainLines(path.join(root, 'upstream/GoogleCN.list'))) {
+    if (!googleCnExcluded.has(d)) googleCnDomains.add(d);
+  }
   writeRuleList(
     path.join(root, 'dist/rules/google-cn-direct.list'),
-    'Google 国内直连白名单（实测直连可达域名，其余 Google 域名走代理）',
-    ['基于 ACL4SSR GoogleCN.list 的 2026 年可达性实测裁剪（16 条，原 30 条）'],
-    googleCnDirect,
+    'Google 国内直连白名单（上游 GoogleCN.list 同步裁剪，其余 Google 域名走代理）',
+    [
+      '上游：https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list（12h 自动同步）',
+      `剔除 2026-12-30 实测失效：${[...googleCnExcluded].join(', ')}`,
+    ],
+    googleCnDomains,
   );
-}
 
-function iconSuffix(name) {
-  const file = GROUP_ICONS[name];
-  if (!file) return '';
-  // ../color/x.png 相对 mihomo/ 回退到上级目录解析
-  const url = new URL(file, ICON_BASE).href;
-  return '`icon:' + url;
+  // 直连域名的 DNS 解析列表（behavior: domain + yaml payload），供 FlClash+Concord 脚本在 nameserver-policy 里指向国内 DoH；
+  // 避免 Google CN/国产 AI/推送等直连域名被代理侧境外 DNS 解析出国境 IP 导致直连超时或变慢。
+  const directDnsDomains = new Set([...googleCnDomains, ...cnAiDomains, ...pushDomains]);
+  // 合并上游直连规则集的域名，保证所有直连域名 DNS 都走国内 DoH（不把直连域名拿去代理侧境外解析）
+  for (const file of ['UnBan.list', 'ChinaDomain.list', 'SteamCN.list']) {
+    for (const d of readDomainLines(path.join(root, 'upstream', file))) directDnsDomains.add(d);
+  }
+  const directDnsLines = [
+    '# 直连域名 DNS 解析列表（供覆写脚本 nameserver-policy 引用；behavior: domain 的 yaml payload）',
+    `# 自动生成，请勿直接手改；来自 google-cn-direct / cn-ai-direct / push-bypass 与 ACL4SSR UnBan/ChinaDomain/SteamCN，共 ${directDnsDomains.size} 条`,
+    'payload:',
+    ...[...directDnsDomains].sort().map((d) => `  - '+.${d}'`),
+    '',
+  ];
+  const directDnsOut = path.join(root, 'dist/rules/direct-domains.yaml');
+  fs.mkdirSync(path.dirname(directDnsOut), { recursive: true });
+  fs.writeFileSync(directDnsOut, directDnsLines.join('\n'), 'utf8');
+  console.log(`Built ${path.relative(root, directDnsOut)} (${directDnsDomains.size} domains)`);
 }
 
 function parseUpstreamIni(iniText) {
@@ -271,6 +246,7 @@ function buildAcl4ssrIniVariant(variant) {
   const orderedRulesets = [
     rulesetLine('🎯 全球直连', getUrl('LocalAreaNetwork.list')),
     rulesetLine('🎯 全球直连', getUrl('UnBan.list')),
+    rulesetLine('🎯 全球直连', mirrorUrl(`${REPO_RAW_BASE}dist/rules/push-bypass.list`)),
     rulesetLine('🎯 全球直连', mirrorUrl(`${REPO_RAW_BASE}dist/rules/cn-ai-direct.list`)),
     ...adRulesets,
     ...brandRulesets,
@@ -287,11 +263,7 @@ function buildAcl4ssrIniVariant(variant) {
     rulesetLine('🎯 全球直连', getUrl('ChinaDomain.list')),
     rulesetLine('🎯 全球直连', mirrorUrl(MRS_RULESETS.cn)),
     rulesetLine('🎯 全球直连', getUrl('ChinaCompanyIp.list')),
-    '; Concord GEOIP 仅读 mmdb，不支持 LAN；私有 IP 已由 LocalAreaNetwork.list 覆盖',
-    ';ruleset=🎯 全球直连,[]GEOIP,LAN',
-    '; GEOIP,CN 已由下方 geoip/cn.mrs 覆盖，避免重复匹配与 mmdb 依赖',
-    ';ruleset=🎯 全球直连,[]GEOIP,CN',
-    rulesetLine('🎯 全球直连', mirrorUrl(MRS_RULESETS.cnIp)),
+    rulesetLine('🎯 全球直连', '[]GEOIP,CN'),
     rulesetLine(parsed.finalGroup, '[]FINAL'),
   ];
 
@@ -309,49 +281,27 @@ function buildAcl4ssrIniVariant(variant) {
       'custom_proxy_group=📺 海外流媒体`select`[]🚀 节点选择`[]🇸🇬 狮城节点`[]🇯🇵 日本节点`[]🇺🇲 美国节点`[]🇭🇰 香港节点`[]🚀 手动切换',
     );
   }
-  // 地区组追加节点级智能选择子组，与地区 url-test 组同节点范围（地区内智能选择），保留原 url-test 供 mihomo 回退
-  const regionSmartGroups = [];
-  const regionLines = [];
-  for (const line of parsed.groups) {
-    const parts = line.slice('custom_proxy_group='.length).split('`');
-    const [name, type, filter, testUrl, params] = parts;
-    if (type !== 'url-test' || name === '♻️ 自动选择') { regionLines.push(line); continue; }
-    regionLines.push(line);
-    const smartName = name.replace('节点', '-智能选择');
-    if (smartName === name) continue;
-    regionSmartGroups.push(
-      `custom_proxy_group=${smartName}\`smart\`${filter}\`${testUrl}\`${params}\`tolerance:30\`hidden:true`,
-    );
-  }
-  // ♻️ 自动选择改为地区内智能：与地区组同节点正则，避免 url-test 全局测速串区+防泄漏区域漂移
+  const regionLines = [...parsed.groups];
+  // ♻️ 自动选择：限定港日新美四地区内 url-test，避免全局测速串区与跨区漂移
   const autoLine = regionLines.find((l) => l.startsWith('custom_proxy_group=♻️ 自动选择'));
   if (autoLine) {
     const parts = autoLine.slice('custom_proxy_group='.length).split('`');
     const regionPatterns = ['港', 'HK', 'hk', 'Hong Kong', 'HongKong', 'hongkong', '日本', '东京', '大阪', 'JP', 'Japan', '新加坡', '坡', '狮城', 'SG', 'Singapore', '美', '洛杉矶', '圣何塞', '西雅图', '芝加哥', 'US', 'United States'];
     const regionFilter = `(${regionPatterns.join('|')})`;
     const autoIdx = regionLines.indexOf(autoLine);
-    regionLines[autoIdx] = `custom_proxy_group=♻️ 自动选择\`smart\`${regionFilter}\`${parts[3]}\`${parts[4]}\`tolerance:30`;
+    regionLines[autoIdx] = `custom_proxy_group=♻️ 自动选择\`url-test\`${regionFilter}\`${parts[3]}\`${parts[4]}`;
   }
-
-  // 为带图标的组名追加 icon: 前缀参数（订阅转换器会写入 proxy-groups 的 icon 字段）
-  const iconizedGroups = [...regionLines, ...regionSmartGroups, ...extraGroups, ...brandGroupLines].map(
-    (line) => {
-      if (!line.startsWith('custom_proxy_group=')) return line;
-      const name = line.slice('custom_proxy_group='.length).split('`')[0];
-      const suffix = iconSuffix(name);
-      return suffix ? line + suffix : line;
-    },
-  );
 
   const lines = [
     '[custom]',
     `; 模板变体：${outName}`,
-    '; Concord 内核适配版：规则集统一使用 gh-proxy.org 镜像；GEOIP,LAN 禁用；GEOIP,CN 由 geoip/cn.mrs 替代',
-    '; 广告强度：' + adDesc + '；品牌专项：' + brandDesc + '；测速：地区组内 smart 智能选择（节点范围与地区组一致），url-test 为 mihomo 兼容回退',
-    '; 图标：策略组图标来自 lishiyaa0/FlClash-icons（mihomo 套件），仅影响面板显示，可整行删除后不影响分流',
-    '; 分流顺序：私有直连 -> UnBan 放行 -> 广告/遥测拦截 -> Google白名单(仅实测可直连)/SteamCN 直连 -> AI服务/海外流媒体代理 -> Telegram/ProxyMedia/ProxyLite 代理 -> ChinaDomain/cn.mrs/ChinaCompanyIp/geoip-cn 直连 -> FINAL 漏网之鱼',
-    '; Google 处理：不用上游 GoogleCN.list（其 30 条中过半已直连不可达），改用自建 google-cn-direct.list（16 条实测可达：证书/下载CDN/Play推送/recaptcha），其余 Google 域名全部走代理',
-    '; 冲突处理：UnBan 在广告/遥测拦截前；品牌专项与拦截规则集在 cn.mrs/ProxyLite 前；SteamCN 在 category-entertainment 前；AI 在 ProxyLite/ChinaDomain 前；cn.mrs 在 ProxyLite 后；GEOIP,CN 由 geoip/cn.mrs 去重替代',
+    '; 通用 ini 模板（与内核无关）：规则集、策略组保持标准 ACL4SSR 语义，任何支持 mrs 规则集的订阅转换器与 Clash 系内核均可直接使用',
+    '; 内核特化优化（GEOIP→mrs、smart 策略组、DNS 防泄漏、FlClash 策略组图标、MATCH 规则归位等）由 dist/concordScriptLite.js 覆写脚本在转换后承担',
+    '; 广告强度：' + adDesc + '；品牌专项：' + brandDesc + '；自动测速为港日新美四地区内的 url-test',
+    '; 策略组图标不写在 ini 中（非标准字段会被部分转换器丢弃或误解析），由覆写脚本按组名写入 FlClash 的 icon 字段',
+    '; 分流顺序：私有直连 -> UnBan/推送放行 -> 广告/遥测拦截 -> Google白名单(仅实测可直连)/SteamCN 直连 -> AI服务/海外流媒体代理 -> Telegram/ProxyMedia/ProxyLite 代理 -> ChinaDomain/cn.mrs/ChinaCompanyIp/GEOIP-CN 直连 -> FINAL 漏网之鱼',
+    '; Google 处理：上游 GoogleCN.list 每 12h 自动同步，仅剔除 5 条 2026-12-30 实测失效域名（2mdn.net/googletagservices.com/settings.crashlytics.com/toolbarqueries.google.com/tools.l.google.com），其余随上游更新；未在 Google 直连表内的 Google 域名全部走代理',
+    '; 冲突处理：UnBan 与推送白名单在广告/遥测拦截前；品牌专项与拦截规则集在 cn.mrs/ProxyLite 前；SteamCN 在 category-entertainment 前；AI 在 ProxyLite/ChinaDomain 前；cn.mrs 在 ProxyLite 后',
     adMode === 'full'
       ? '; 上游来源：https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini_MultiCountry.ini'
       : '; 上游来源：https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini_MultiCountry.ini；本变体用 AdRules mrs 替代 anti-AD mrs 作为广告拦截源',
@@ -365,7 +315,9 @@ function buildAcl4ssrIniVariant(variant) {
     '',
     ...orderedRulesets,
     '',
-    ...iconizedGroups,
+    ...regionLines,
+    ...extraGroups,
+    ...brandGroupLines,
     '',
     ...parsed.extraLines,
     'enable_rule_generator=true',
