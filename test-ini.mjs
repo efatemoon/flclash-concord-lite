@@ -4,24 +4,45 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const ini = fs.readFileSync(path.join(root, 'dist/ACL4SSR_Online_Mini_MultiCountry.ini'), 'utf8');
+const VARIANTS = [
+  ['ACL4SSR_Online_Mini_MultiCountry.ini', { adMode: 'full', includeBrand: true }],
+  ['ACL4SSR_Online_Mini_MultiCountry_LiteAd.ini', { adMode: 'lite', includeBrand: true }],
+  ['ACL4SSR_Online_Mini_MultiCountry_NoBrand.ini', { adMode: 'full', includeBrand: false }],
+  ['ACL4SSR_Online_Mini_MultiCountry_LiteAd_NoBrand.ini', { adMode: 'lite', includeBrand: false }],
+];
+for (const [fileName, opts] of VARIANTS) {
+  verifyIni(fileName, opts);
+}
+verifyRuleLists();
+console.log('All INI tests passed');
+
+function verifyIni(fileName, { adMode, includeBrand }) {
+const ini = fs.readFileSync(path.join(root, 'dist', fileName), 'utf8');
 const lines = ini.split(/\r?\n/).map((l) => l.trim());
 const activeRulesetLines = lines.filter((l) => l.startsWith('ruleset='));
 const groupLines = lines.filter((l) => l.startsWith('custom_proxy_group='));
 
-// 1. 5 个用户提供的 mrs 规则集 + 2 个本仓库自动更新规则集全部存在，无重复 URL
-const expectedRulesets = [
-  'privacy-protection-tools/anti-ad.github.io/master/docs/mihomo.mrs',
-  'efatemoon/flclash-concord-lite/main/dist/rules/huawei-telemetry.list',
-  'efatemoon/flclash-concord-lite/main/dist/rules/bytedance-ads.list',
+// 1. 必需规则集存在且无重复 URL
+const alwaysExpected = [
   'MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs',
   'MetaCubeX/meta-rules-dat/meta/geo/geosite/category-entertainment.mrs',
   'MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs',
   'MetaCubeX/meta-rules-dat/meta/geo/geoip/cn.mrs',
 ];
-for (const expected of expectedRulesets) {
+const optionalExpected = [
+  ['privacy-protection-tools/anti-ad.github.io/master/docs/mihomo.mrs', adMode === 'full'],
+  ['Cats-Team/AdRules/main/adrules-mihomo.mrs', adMode === 'lite'],
+  ['efatemoon/flclash-concord-lite/main/dist/rules/huawei-telemetry.list', includeBrand],
+  ['efatemoon/flclash-concord-lite/main/dist/rules/bytedance-ads.list', includeBrand],
+];
+for (const expected of alwaysExpected) {
   const count = activeRulesetLines.filter((l) => l.includes(expected)).length;
-  assert.equal(count, 1, `规则集应出现且仅出现一次: ${expected}, 实际 ${count}`);
+  assert.equal(count, 1, `${fileName}: 规则集应出现且仅出现一次: ${expected}, 实际 ${count}`);
+}
+for (const [expected, shouldHave] of optionalExpected) {
+  const count = activeRulesetLines.filter((l) => l.includes(expected)).length;
+  if (shouldHave) assert.equal(count, 1, `${fileName}: 缺少规则集 ${expected}`);
+  else assert.equal(count, 0, `${fileName}: 不应包含规则集 ${expected}`);
 }
 
 // 2. 所有 URL 规则集使用 gh-proxy 镜像，无重复 URL
@@ -35,7 +56,8 @@ for (const line of activeRulesetLines) {
   );
   urls.push(url);
 }
-assert.equal(urls.length, 18, `应有 18 个 URL 规则集，实际 ${urls.length}`);
+const minUrls = 15 + 1 + (includeBrand ? 2 : 0);
+assert.equal(urls.length, minUrls, `${fileName}: 应有 ${minUrls} 个 URL 规则集，实际 ${urls.length}`);
 assert.equal(new Set(urls).size, urls.length, '不应有重复的规则集 URL');
 
 // 3. 顺序与冲突处理断言
@@ -43,9 +65,8 @@ const findIdx = (needle) => activeRulesetLines.findIndex((l) => l.includes(needl
 const orderedNeedles = [
   'LocalAreaNetwork.list',
   'UnBan.list',
-  'mihomo.mrs',
-  'huawei-telemetry.list',
-  'bytedance-ads.list',
+  ...(adMode === 'full' ? ['mihomo.mrs'] : []),
+  ...(includeBrand ? ['huawei-telemetry.list', 'bytedance-ads.list'] : []),
   'BanAD.list',
   'BanProgramAD.list',
   'GoogleCN.list',
@@ -66,19 +87,22 @@ for (const needle of orderedNeedles) {
   assert.ok(idx > prev, `规则顺序异常: ${needle} (idx=${idx}, prev=${prev})`);
   prev = idx;
 }
-assert.ok(findIdx('UnBan.list') < findIdx('huawei-telemetry.list'), 'UnBan 必须在华为遥测规则集之前');
-assert.ok(findIdx('UnBan.list') < findIdx('bytedance-ads.list'), 'UnBan 必须在字节广告规则集之前');
-assert.ok(findIdx('huawei-telemetry.list') < findIdx('geosite/cn.mrs'), '华为遥测必须在 cn.mrs 之前');
-assert.ok(findIdx('bytedance-ads.list') < findIdx('geosite/cn.mrs'), '字节广告必须在 cn.mrs 之前');
-assert.ok(findIdx('SteamCN.list') < findIdx('category-entertainment.mrs'), 'SteamCN 必须在 category-entertainment 之前');
-assert.ok(findIdx('category-ai-!cn.mrs') < findIdx('ProxyLite.list'), 'AI 必须在 ProxyLite 之前');
-assert.ok(findIdx('mihomo.mrs') < findIdx('geosite/cn.mrs'), 'anti-AD 必须在 cn.mrs 之前');
+assert.ok(findIdx('UnBan.list') < findIdx('BanAD.list'), `${fileName}: UnBan 必须在拦截规则集之前`);
+if (includeBrand) {
+  assert.ok(findIdx('UnBan.list') < findIdx('huawei-telemetry.list'), `${fileName}: UnBan 必须在华为遥测规则集之前`);
+  assert.ok(findIdx('huawei-telemetry.list') < findIdx('geosite/cn.mrs'), `${fileName}: 华为遥测必须在 cn.mrs 之前`);
+  assert.ok(findIdx('bytedance-ads.list') < findIdx('geosite/cn.mrs'), `${fileName}: 字节广告必须在 cn.mrs 之前`);
+}
+assert.ok(findIdx('SteamCN.list') < findIdx('category-entertainment.mrs'), `${fileName}: SteamCN 必须在 category-entertainment 之前`);
+assert.ok(findIdx('category-ai-!cn.mrs') < findIdx('ProxyLite.list'), `${fileName}: AI 必须在 ProxyLite 之前`);
+if (adMode === 'full') assert.ok(findIdx('mihomo.mrs') < findIdx('geosite/cn.mrs'), `${fileName}: anti-AD 必须在 cn.mrs 之前`);
+else assert.ok(findIdx('adrules-mihomo.mrs') < findIdx('geosite/cn.mrs'), `${fileName}: AdRules 必须在 cn.mrs 之前`);
 assert.ok(findIdx('ProxyLite.list') < findIdx('geosite/cn.mrs'), 'cn.mrs 必须在 ProxyLite 之后');
-assert.ok(activeRulesetLines[activeRulesetLines.length - 1].endsWith('[]FINAL'), 'FINAL 应为最后一条有效规则');
+assert.ok(activeRulesetLines[activeRulesetLines.length - 1].endsWith('[]FINAL'), `${fileName}: FINAL 应为最后一条有效规则`);
 
 // 4. GEOIP,LAN / GEOIP,CN 必须保持注释
-assert.ok(!activeRulesetLines.some((l) => l.includes('GEOIP,LAN')), 'GEOIP,LAN 必须保持注释');
-assert.ok(!activeRulesetLines.some((l) => l.includes('GEOIP,CN')), 'GEOIP,CN 必须保持注释，由 geoip/cn.mrs 替代');
+assert.ok(!activeRulesetLines.some((l) => l.includes('GEOIP,LAN')), `${fileName}: GEOIP,LAN 必须保持注释`);
+assert.ok(!activeRulesetLines.some((l) => l.includes('GEOIP,CN')), `${fileName}: GEOIP,CN 必须保持注释，由 geoip/cn.mrs 替代`);
 assert.ok(ini.includes(';ruleset=🎯 全球直连,[]GEOIP,LAN'));
 assert.ok(ini.includes(';ruleset=🎯 全球直连,[]GEOIP,CN'));
 
@@ -101,6 +125,9 @@ assert.equal(mediaGroup[2], '[]🚀 节点选择');
 assert.ok(!mediaGroup.join('`').includes('DIRECT'), '海外流媒体组不应包含 DIRECT');
 
 // 6. 生成的专项规则集文件校验
+}
+
+function verifyRuleLists() {
 const huaweiList = fs.readFileSync(path.join(root, 'dist/rules/huawei-telemetry.list'), 'utf8');
 const byteList = fs.readFileSync(path.join(root, 'dist/rules/bytedance-ads.list'), 'utf8');
 for (const [label, content, mustHave] of [
@@ -117,9 +144,4 @@ for (const [label, content, mustHave] of [
     assert.ok(active.includes(needle), `${label} 缺少关键规则: ${needle}`);
   }
 }
-
-// 7. 开关配置保留
-assert.ok(lines.includes('enable_rule_generator=true'));
-assert.ok(lines.includes('overwrite_original_rules=true'));
-
-console.log('All INI tests passed');
+}

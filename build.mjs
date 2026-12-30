@@ -10,6 +10,7 @@ const MIRROR_PREFIX = 'https://gh-proxy.org/';
 const REPO_RAW_BASE = 'https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/';
 const MRS_RULESETS = {
   antiAd: 'https://raw.githubusercontent.com/privacy-protection-tools/anti-ad.github.io/master/docs/mihomo.mrs',
+  adRules: 'https://raw.githubusercontent.com/Cats-Team/AdRules/main/adrules-mihomo.mrs',
   ai: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs',
   entertainment: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/category-entertainment.mrs',
   cn: 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs',
@@ -150,9 +151,10 @@ function parseUpstreamIni(iniText) {
   return { rulesets, groups, extraLines, finalGroup, enableRuleGenerator, overwriteOriginalRules };
 }
 
-function buildAcl4ssrIni() {
+function buildAcl4ssrIniVariant(variant) {
+  const { outName, adMode, includeBrand } = variant;
   const iniPath = path.join(root, 'upstream/ACL4SSR_Online_Mini_MultiCountry.ini');
-  const outPath = path.join(root, 'dist/ACL4SSR_Online_Mini_MultiCountry.ini');
+  const outPath = path.join(root, 'dist', outName);
   const upstreamIni = fs.readFileSync(iniPath, 'utf8');
   if (!upstreamIni.includes('ruleset=') || !upstreamIni.includes('custom_proxy_group=')) {
     throw new Error('ACL4SSR 模板内容无效：缺少 ruleset= 或 custom_proxy_group=');
@@ -169,12 +171,23 @@ function buildAcl4ssrIni() {
   const huaweiUrl = mirrorUrl(`${REPO_RAW_BASE}dist/rules/huawei-telemetry.list`);
   const bytedanceUrl = mirrorUrl(`${REPO_RAW_BASE}dist/rules/bytedance-ads.list`);
 
+  const brandRulesets = includeBrand
+    ? [
+        rulesetLine('🛑 全球拦截', huaweiUrl),
+        rulesetLine('🛑 全球拦截', bytedanceUrl),
+      ]
+    : [];
+  const adRulesets = adMode === 'full'
+    ? [rulesetLine('🛑 全球拦截', mirrorUrl(MRS_RULESETS.antiAd))]
+    : [rulesetLine('🛑 全球拦截', mirrorUrl(MRS_RULESETS.adRules))];
+  const adDesc = adMode === 'full' ? 'anti-AD 全量' : 'AdRules 轻量';
+  const brandDesc = includeBrand ? '华为/荣耀遥测 + 字节广告' : '不含品牌专项规则';
+
   const orderedRulesets = [
     rulesetLine('🎯 全球直连', getUrl('LocalAreaNetwork.list')),
     rulesetLine('🎯 全球直连', getUrl('UnBan.list')),
-    rulesetLine('🛑 全球拦截', mirrorUrl(MRS_RULESETS.antiAd)),
-    rulesetLine('🛑 全球拦截', huaweiUrl),
-    rulesetLine('🛑 全球拦截', bytedanceUrl),
+    ...adRulesets,
+    ...brandRulesets,
     rulesetLine('🛑 全球拦截', getUrl('BanAD.list')),
     rulesetLine('🛑 全球拦截', getUrl('BanProgramAD.list')),
     rulesetLine('🎯 全球直连', getUrl('GoogleCN.list')),
@@ -212,11 +225,14 @@ function buildAcl4ssrIni() {
 
   const lines = [
     '[custom]',
+    `; 模板变体：${outName}`,
     '; Concord 内核适配版：规则集统一使用 gh-proxy.org 镜像；GEOIP,LAN 禁用；GEOIP,CN 由 geoip/cn.mrs 替代',
-    '; 分流顺序：私有直连 -> UnBan 放行 -> 广告/遥测拦截(anti-AD/huawei-telemetry/bytedance-ads/BanAD/BanProgramAD) -> GoogleCN/SteamCN 直连 -> AI服务/海外流媒体代理 -> Telegram/ProxyMedia/ProxyLite 代理 -> ChinaDomain/cn.mrs/ChinaCompanyIp/geoip-cn 直连 -> FINAL 漏网之鱼',
-    '; 冲突处理：UnBan 在广告/遥测拦截前；华为/荣耀遥测与字节广告规则集在 cn.mrs/ProxyLite 前；SteamCN 在 category-entertainment 前；AI 在 ProxyLite/ChinaDomain 前；cn.mrs 在 ProxyLite 后；GEOIP,CN 由 geoip/cn.mrs 去重替代',
-    '; 华为/荣耀遥测与字节广告规则集通过本仓库 dist/rules/ 链接获取，由定时任务每 12 小时从上游同步生成',
-    '; 上游来源：https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini_MultiCountry.ini',
+    '; 广告强度：' + adDesc + '；品牌专项：' + brandDesc,
+    '; 分流顺序：私有直连 -> UnBan 放行 -> 广告/遥测拦截 -> GoogleCN/SteamCN 直连 -> AI服务/海外流媒体代理 -> Telegram/ProxyMedia/ProxyLite 代理 -> ChinaDomain/cn.mrs/ChinaCompanyIp/geoip-cn 直连 -> FINAL 漏网之鱼',
+    '; 冲突处理：UnBan 在广告/遥测拦截前；品牌专项与拦截规则集在 cn.mrs/ProxyLite 前；SteamCN 在 category-entertainment 前；AI 在 ProxyLite/ChinaDomain 前；cn.mrs 在 ProxyLite 后；GEOIP,CN 由 geoip/cn.mrs 去重替代',
+    adMode === 'full'
+      ? '; 上游来源：https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini_MultiCountry.ini'
+      : '; 上游来源：https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini_MultiCountry.ini；本变体用 AdRules mrs 替代 anti-AD mrs 作为广告拦截源',
     '',
     ';去广告：支持',
     ';自动测速：支持',
@@ -241,6 +257,17 @@ function buildAcl4ssrIni() {
   console.log(`Built ${path.relative(root, outPath)} (${lines.join('\n').length} chars)`);
 }
 
+const VARIANTS = [
+  { outName: 'ACL4SSR_Online_Mini_MultiCountry.ini', adMode: 'full', includeBrand: true, label: '全量去广告 + 华为/荣耀/字节专项' },
+  { outName: 'ACL4SSR_Online_Mini_MultiCountry_LiteAd.ini', adMode: 'lite', includeBrand: true, label: '轻量去广告 + 华为/荣耀/字节专项' },
+  { outName: 'ACL4SSR_Online_Mini_MultiCountry_NoBrand.ini', adMode: 'full', includeBrand: false, label: '全量去广告，不含品牌专项' },
+  { outName: 'ACL4SSR_Online_Mini_MultiCountry_LiteAd_NoBrand.ini', adMode: 'lite', includeBrand: false, label: '轻量去广告，不含品牌专项' },
+];
+
+function buildAllInis() {
+  for (const variant of VARIANTS) buildAcl4ssrIniVariant(variant);
+}
+
 buildLite();
 buildRuleLists();
-buildAcl4ssrIni();
+buildAllInis();

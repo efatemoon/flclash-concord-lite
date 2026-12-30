@@ -1,11 +1,27 @@
 # flclash-concord-lite
 
-面向 FlClash + Concord 内核的自动同步仓库，每 12 小时拉取上游并重新构建两个产物：
+面向 FlClash + Concord 内核的自动同步仓库，每 12 小时拉取上游并重新构建 1 个覆写脚本 + 4 个分流模板变体。
 
-| 产物 | 基于 | 作用 |
-|---|---|---|
-| `dist/concordScriptLite.js` | `AIsouler/MyClash` 的 `concordScriptLite.js` | 精简增强版覆写脚本，注入可开关的抖音/红果/番茄去广告与安卓遥测过滤 |
-| `dist/ACL4SSR_Online_Mini_MultiCountry.ini` | `ACL4SSR/ACL4SSR` 的 `ACL4SSR_Online_Mini_MultiCountry.ini` | 在原模板上优化补充的 ACL4SSR 模板，适配 Concord 并补齐规则集 |
+## 模板变体选择
+
+所有变体共享同一套规则顺序与冲突处理，只在「去广告强度」和「手机品牌专项」两个维度上不同：
+
+| 模板文件 | 去广告强度 | 手机品牌专项 | 适合 |
+|---|---|---|---|
+| [`ACL4SSR_Online_Mini_MultiCountry.ini`](dist/ACL4SSR_Online_Mini_MultiCountry.ini)（默认） | 全量（anti-AD mrs + ACL4SSR 去广告） | 华为/荣耀遥测 + 字节系广告 | 华为/荣耀手机 + 用抖音/红果/番茄，想要最强去广告 |
+| [`..._LiteAd.ini`](dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd.ini) | 轻量（AdRules mrs + ACL4SSR 去广告） | 华为/荣耀遥测 + 字节系广告 | 担心 anti-AD 误伤，仍要主力拦截 |
+| [`..._NoBrand.ini`](dist/ACL4SSR_Online_Mini_MultiCountry_NoBrand.ini) | 全量 | 无 | 非华为/荣耀手机、不用字节系 App |
+| [`..._LiteAd_NoBrand.ini`](dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd_NoBrand.ini) | 轻量（AdRules mrs） | 无 | 非华为/荣耀手机、不用字节系 App，且担心误伤 |
+
+> anti-AD 官方目前只有一份 `mihomo.mrs` 全量产物，没有官方 lite 版（已核实 anti-ad.net 与其 GitHub 仓库全树）。
+> 「轻量」变体改用 [AdRules](https://github.com/Cats-Team/AdRules)（Cats-Team，3700+ star，每日构建，专为移动设备优化的 lite 聚合规则）的 `adrules-mihomo.mrs` 替代 anti-AD，保留完整 mrs 拦截能力同时降低误伤。
+
+模板直链（把 `文件名` 换成上表任意一个）：
+
+```text
+原始：https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/文件名
+镜像：https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/文件名
+```
 
 ## 直接使用
 
@@ -16,14 +32,7 @@
 镜像：https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/concordScriptLite.js
 ```
 
-### ACL4SSR 优化模板
-
-```text
-原始：https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry.ini
-镜像：https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry.ini
-```
-
-### 模板引用的补充规则集（自动生成，模板内已写好链接）
+### 模板引用的规则集（自动生成，模板内已写好链接）
 
 - 华为/荣耀系统遥测与广告：`dist/rules/huawei-telemetry.list`，由 `hagezi native.huawei-onlydomains.txt` + [`sources/huawei-telemetry-extra.txt`](sources/huawei-telemetry-extra.txt) 合并去重生成
 - 抖音/红果/番茄广告与追踪：`dist/rules/bytedance-ads.list`，由 `hagezi native.tiktok.extended-onlydomains.txt` + [`sources/bytedance-ads-extra.txt`](sources/bytedance-ads-extra.txt) 合并去重生成
@@ -32,6 +41,13 @@
 https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/rules/huawei-telemetry.list
 https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/rules/bytedance-ads.list
 ```
+
+> 带品牌专项的变体会自动引用上面两个规则集；NoBrand 变体不引用。
+
+## 去广告强度说明
+
+- **全量**：anti-AD mrs（约 5 万域名）+ ACL4SSR 自带 `BanAD`/`BanProgramAD`，拦截面最大，覆盖大部分统计/日志/广告域名，但存在少量误伤可能（放行域名已由 `UnBan` 前置解决）。
+- **轻量**：改用 [AdRules](https://github.com/Cats-Team/AdRules) `adrules-mihomo.mrs`（约 1.4 万域名，移除易误伤规则、为移动设备优化）+ ACL4SSR 自带 `BanAD`/`BanProgramAD`，兼顾拦截与低误伤，适合手机日常使用。
 
 > 模板内的所有规则集链接已统一加 `https://gh-proxy.org/` 镜像前缀，避免 raw 拉取失败。
 
@@ -153,7 +169,8 @@ LocalAreaNetwork(直连) -> UnBan(放行)
 
 - 每 12 小时运行一次（cron `17 */12 * * *`，UTC 00:17 / 12:17）
 - 同步 4 个上游：`concordScriptLite.js`、`ACL4SSR_Online_Mini_MultiCountry.ini`、`hagezi native.huawei-onlydomains.txt`、`hagezi native.tiktok.extended-onlydomains.txt`（raw 失败时自动回退 `gh-proxy.org`）
-- 构建时合并去重生成 `dist/rules/*.list`，上游更新后模板通过仓库链接自动生效
+- 构建时一次性生成 `dist/rules/*.list` 与全部 4 个模板变体（全量/轻量去广告 × 品牌/无品牌），上游更新后所有变体同步生效
+- 提交阶段检测整个 `dist/` 目录，任一产物变化即提交推送
 - 支持 `workflow_dispatch` 手动触发；修改 `config.json`、`patch/`、`sources/`、构建或测试脚本后 push 也会触发重建
 - **保活**：GitHub 会在仓库连续 60 天无提交后停用定时任务；工作流包含独立的 `keepalive` job，即使同步/构建失败也会运行，在距上次提交满 30 天时自动提交 `state/heartbeat.json` 心跳
 
@@ -182,7 +199,10 @@ node test-ini.mjs # 校验优化后的 ACL4SSR 模板
 ├── upstream/hagezi-huawei-onlydomains.txt     # 上游华为/荣耀追踪器列表（自动同步）
 ├── upstream/hagezi-tiktok-extended-onlydomains.txt # 上游字节追踪器列表（自动同步）
 ├── dist/concordScriptLite.js                  # 精简增强版最终脚本
-├── dist/ACL4SSR_Online_Mini_MultiCountry.ini  # 优化后的 ACL4SSR 模板
+├── dist/ACL4SSR_Online_Mini_MultiCountry.ini             # 全量去广告 + 品牌专项
+├── dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd.ini      # AdRules 轻量去广告 + 品牌专项
+├── dist/ACL4SSR_Online_Mini_MultiCountry_NoBrand.ini     # 全量去广告，无品牌专项
+├── dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd_NoBrand.ini # AdRules 轻量去广告，无品牌专项
 ├── dist/rules/huawei-telemetry.list           # 自动生成的华为/荣耀遥测规则集
 ├── dist/rules/bytedance-ads.list              # 自动生成的抖音/红果/番茄广告规则集
 ├── build.mjs                                  # 构建脚本
