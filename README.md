@@ -79,7 +79,13 @@ https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord
 https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/rules/bytedance-ads.list
 ```
 
-> 带品牌专项的变体会自动引用上面两个规则集；NoBrand 变体不引用。
+- 国产 AI 服务直连：`dist/rules/cn-ai-direct.list`，保护 moonshot.cn、dashscope.aliyuncs.com、coze.cn、trae.com.cn、bigmodel.cn 等国内 AI 站不被误走代理（AdRules/anti-AD 与 cn.mrs 均未完整收录这些域名）
+
+```text
+https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/rules/cn-ai-direct.list
+```
+
+> 带品牌专项的变体会自动引用前两个规则集；cn-ai-direct 所有变体都引用；NoBrand 变体不引用品牌专项。
 
 ## 去广告强度说明
 
@@ -167,7 +173,7 @@ MetaCubeX 规则集前缀：`https://raw.githubusercontent.com/MetaCubeX/meta-ru
 ### 最终规则顺序
 
 ```text
-LocalAreaNetwork(直连) -> UnBan(放行)
+LocalAreaNetwork(直连) -> UnBan(放行) -> cn-ai-direct(国产 AI 直连)
 -> 广告 mrs（全量=anti-AD / 轻量=AdRules） -> huawei-telemetry -> bytedance-ads -> BanAD -> BanProgramAD(拦截)
 -> GoogleCN -> SteamCN(直连)
 -> category-ai-!cn(AI服务) -> category-entertainment(海外流媒体)
@@ -186,7 +192,7 @@ LocalAreaNetwork(直连) -> UnBan(放行)
 | `anti-AD`/`AdRules` 与 `BanAD`/`BanProgramAD` | `anti-AD` 分别覆盖 556/566（98.2%）与 945/990（95.5%）；`BanAD` 补 23 条 keyword，`BanProgramAD` 补 1 条 keyword、10 条 DOMAIN、19 条 IP-CIDR → 保留两者作补充，排在广告 mrs 后；轻量变体用 AdRules 替代 anti-AD，同理排在其前 |
 | 华为/荣耀遥测与 `cn.mrs` | `hagezi` 华为列表 147 条中 143 条位于 `cn.mrs` 内 → 遥测规则排在 `cn.mrs`/`ProxyLite` 之前 |
 | 字节广告与 `anti-AD` | `anti-AD` 仅覆盖 52 条，缺少 `pangle.io`、`i18n-pglstatp.com`、`novelapp.ixigua.com`、`byteorge.com` 等 → 专项规则排在 `anti-AD` 后、`BanAD` 前 |
-| `category-ai-!cn` 与代理/国内规则 | 与 `ProxyLite` 双向重叠 38/61，与 `cn.mrs` 重叠 7 个国际站域名（`kimi.ai`、`minimax.io`、`qwen.ai` 等）→ AI 规则排最前，走独立 `🤖 AI服务` 组 |
+| `category-ai-!cn` 与代理/国内规则 | 与 `ProxyLite` 双向重叠 38/61，与 `cn.mrs` 重叠 7 个国际站域名（`kimi.ai`、`minimax.io`、`qwen.ai` 等）→ AI 规则排最前，走独立 `🤖 AI服务` 组；`kimi.ai`/`qwen.ai`/`qwenlm.ai`/`minimax.io` 同时被 `cn.mrs` 收录（上游争议域名），AI 代理优先符合「国际站需代理」的实际可用性 |
 | `category-entertainment` 与直连/代理规则 | 与 `SteamCN` 重叠 15 条（`SteamCN` 排前直连，含 `steamchina.com`）、与 `UnBan` 重叠 2 条、与 `cn.mrs` 重叠 37 条、与 `ProxyMedia` 重叠 148 条 → `UnBan`、`SteamCN` 排其前，流媒体统一走 `📺 海外流媒体` 组 |
 | `cn.mrs` 与 `ProxyLite`/`ChinaDomain` | `ProxyLite` 与 `cn.mrs` 重叠 219 条（代理优先），`ChinaDomain` 与 `cn.mrs` 同去向直连且仍补 85 个独有域名 → `cn.mrs` 排在 `ProxyLite` 后，与 `ChinaDomain` 同位置 |
 | `geoip/cn` 与 `ChinaCompanyIp`/`GEOIP,CN` | `geoip/cn.mrs` 含 2,796 个 IPv4 + 874 个 IPv6 段，保留 `ChinaCompanyIp` 补 113 个国内云厂商 IP；原 `GEOIP,CN` 重复且依赖 mmdb → 注释 `GEOIP,CN`，改用 `geoip/cn.mrs` |
@@ -231,6 +237,7 @@ node test-ini.mjs # 校验优化后的 ACL4SSR 模板
 ├── .github/workflows/sync.yml                 # 12 小时同步 + 构建 + 测试 + 保活
 ├── config.json                                # 精简增强版功能开关
 ├── patch/enhance.js                           # 精简增强版注入逻辑
+├── sources/cn-ai-direct.txt                   # 国产 AI 直连补充域名源
 ├── sources/huawei-telemetry-extra.txt         # 华为/荣耀遥测补充域名源
 ├── sources/bytedance-ads-extra.txt            # 抖音/红果/番茄广告补充域名源
 ├── upstream/concordScriptLite.js              # 上游精简版脚本（自动同步）
@@ -242,6 +249,7 @@ node test-ini.mjs # 校验优化后的 ACL4SSR 模板
 ├── dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd.ini      # AdRules 轻量去广告 + 品牌专项
 ├── dist/ACL4SSR_Online_Mini_MultiCountry_NoBrand.ini     # 全量去广告，无品牌专项
 ├── dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd_NoBrand.ini # AdRules 轻量去广告，无品牌专项
+├── dist/rules/cn-ai-direct.list               # 自动生成的国产 AI 直连规则集
 ├── dist/rules/huawei-telemetry.list           # 自动生成的华为/荣耀遥测规则集
 ├── dist/rules/bytedance-ads.list              # 自动生成的抖音/红果/番茄广告规则集
 ├── build.mjs                                  # 构建脚本

@@ -100,6 +100,18 @@ function buildRuleLists() {
     huaweiDomains,
   );
 
+  const cnAiSources = [
+    'sources/cn-ai-direct.txt',
+  ];
+  const cnAiDomains = new Set();
+  for (const d of readDomainLines(path.join(root, 'sources/cn-ai-direct.txt'))) cnAiDomains.add(d);
+  writeRuleList(
+    path.join(root, 'dist/rules/cn-ai-direct.list'),
+    '国产 AI 服务直连规则集',
+    cnAiSources,
+    cnAiDomains,
+  );
+
   const byteSources = [
     'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.tiktok.extended-onlydomains.txt',
     'sources/bytedance-ads-extra.txt',
@@ -186,6 +198,7 @@ function buildAcl4ssrIniVariant(variant) {
   const orderedRulesets = [
     rulesetLine('🎯 全球直连', getUrl('LocalAreaNetwork.list')),
     rulesetLine('🎯 全球直连', getUrl('UnBan.list')),
+    rulesetLine('🎯 全球直连', mirrorUrl(`${REPO_RAW_BASE}dist/rules/cn-ai-direct.list`)),
     ...adRulesets,
     ...brandRulesets,
     rulesetLine('🛑 全球拦截', getUrl('BanAD.list')),

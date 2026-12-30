@@ -1,0 +1,27 @@
+# 国产 AI 服务直连域名补充
+# 上游 cn.mrs 未收录或收录不全的国内 AI 站点，前置到去广告与 AI 代理规则之前，防止国产 AI 误走代理
+# 核实记录（2026-12-30，逐条对照 MetaCubeX geosite/cn.list 与 category-ai-!cn.list）：
+#  - moonshot.cn / kimi.moonshot.cn：cn.list 未收录，但 AI 清单只含国际站 moonshot.ai/kimi.ai，不冲突；收录兜底
+#  - dashscope.aliyuncs.com / tongyi.aliyun.com：通义千问 API 与官网，cn.list 未收录，兜底
+#  - coze.cn：扣子国内站，cn.list 未收录，兜底
+#  - trae.com.cn / trae.cn / marscode.cn：字节 Trae 国内站，cn.list 未收录；AI 清单含国际站 trae.ai/marscode.com
+#  - bigmodel.cn / chatglm.cn：智谱清言，cn.list 未收录，兜底
+#  - minimaxi.com / klingai.com：cn.list 已收录，仍保留为显式直连（防上游变动）
+#  - doubao.com / deepseek.com：cn.list 已收录且不在 AI 代理清单，无需重复
+#  - workbuddy.ai/.host/.link：cn.list 已收录，保留为显式直连
+#  - dumate / opendesign：未查到对应官网域名，如需补充请确认准确域名后追加
+moonshot.cn
+kimi.moonshot.cn
+dashscope.aliyuncs.com
+tongyi.aliyun.com
+coze.cn
+trae.com.cn
+trae.cn
+marscode.cn
+bigmodel.cn
+chatglm.cn
+minimaxi.com
+klingai.com
+workbuddy.ai
+workbuddy.host
+workbuddy.link

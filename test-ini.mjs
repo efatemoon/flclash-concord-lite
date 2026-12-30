@@ -24,6 +24,7 @@ const groupLines = lines.filter((l) => l.startsWith('custom_proxy_group='));
 
 // 1. 必需规则集存在且无重复 URL
 const alwaysExpected = [
+  'efatemoon/flclash-concord-lite/main/dist/rules/cn-ai-direct.list',
   'MetaCubeX/meta-rules-dat/meta/geo/geosite/category-ai-!cn.mrs',
   'MetaCubeX/meta-rules-dat/meta/geo/geosite/category-entertainment.mrs',
   'MetaCubeX/meta-rules-dat/meta/geo/geosite/cn.mrs',
@@ -56,7 +57,7 @@ for (const line of activeRulesetLines) {
   );
   urls.push(url);
 }
-const minUrls = 15 + 1 + (includeBrand ? 2 : 0);
+const minUrls = 17 + (includeBrand ? 2 : 0);
 assert.equal(urls.length, minUrls, `${fileName}: 应有 ${minUrls} 个 URL 规则集，实际 ${urls.length}`);
 assert.equal(new Set(urls).size, urls.length, '不应有重复的规则集 URL');
 
@@ -65,7 +66,8 @@ const findIdx = (needle) => activeRulesetLines.findIndex((l) => l.includes(needl
 const orderedNeedles = [
   'LocalAreaNetwork.list',
   'UnBan.list',
-  ...(adMode === 'full' ? ['mihomo.mrs'] : []),
+  'cn-ai-direct.list',
+  ...(adMode === 'full' ? ['mihomo.mrs'] : ['adrules-mihomo.mrs']),
   ...(includeBrand ? ['huawei-telemetry.list', 'bytedance-ads.list'] : []),
   'BanAD.list',
   'BanProgramAD.list',
@@ -87,6 +89,8 @@ for (const needle of orderedNeedles) {
   assert.ok(idx > prev, `规则顺序异常: ${needle} (idx=${idx}, prev=${prev})`);
   prev = idx;
 }
+assert.ok(findIdx('cn-ai-direct.list') < findIdx(adMode === 'full' ? 'mihomo.mrs' : 'adrules-mihomo.mrs'), `${fileName}: 国产 AI 直连必须在广告拦截之前`);
+assert.ok(findIdx('cn-ai-direct.list') < findIdx('category-ai-!cn.mrs'), `${fileName}: 国产 AI 直连必须在海外 AI 代理之前`);
 assert.ok(findIdx('UnBan.list') < findIdx('BanAD.list'), `${fileName}: UnBan 必须在拦截规则集之前`);
 if (includeBrand) {
   assert.ok(findIdx('UnBan.list') < findIdx('huawei-telemetry.list'), `${fileName}: UnBan 必须在华为遥测规则集之前`);
