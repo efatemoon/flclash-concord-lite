@@ -60,6 +60,8 @@ for (const line of activeRulesetLines) {
 const minUrls = 17 + (includeBrand ? 2 : 0);
 assert.equal(urls.length, minUrls, `${fileName}: 应有 ${minUrls} 个 URL 规则集，实际 ${urls.length}`);
 assert.equal(new Set(urls).size, urls.length, '不应有重复的规则集 URL');
+assert.ok(!urls.some((u) => u.includes('GoogleCN.list')), '不应再引用上游 GoogleCN.list（已由自建 google-cn-direct 替代）');
+assert.ok(urls.some((u) => u.includes('google-cn-direct.list')), '应引用自建 google-cn-direct.list');
 
 // 3. 顺序与冲突处理断言
 const findIdx = (needle) => activeRulesetLines.findIndex((l) => l.includes(needle));
@@ -71,7 +73,7 @@ const orderedNeedles = [
   ...(includeBrand ? ['huawei-telemetry.list', 'bytedance-ads.list'] : []),
   'BanAD.list',
   'BanProgramAD.list',
-  'GoogleCN.list',
+  'google-cn-direct.list',
   'SteamCN.list',
   'category-ai-!cn.mrs',
   'category-entertainment.mrs',
@@ -110,8 +112,9 @@ assert.ok(!activeRulesetLines.some((l) => l.includes('GEOIP,CN')), `${fileName}:
 assert.ok(ini.includes(';ruleset=🎯 全球直连,[]GEOIP,LAN'));
 assert.ok(ini.includes(';ruleset=🎯 全球直连,[]GEOIP,CN'));
 
-// 5. 策略组：原 10 个 + AI服务 + 海外流媒体 = 12 个
-assert.equal(groupLines.length, 12, `应有 12 个策略组，实际 ${groupLines.length}`);
+// 5. 策略组：原 10 个 + AI服务 + 海外流媒体 = 12 个；带品牌变体另加 2 个专项组；全部变体为 4 个地区组各加 1 个 Concord smart 智能选择组
+const expectedGroups = 12 + (includeBrand ? 2 : 0) + 4;
+assert.equal(groupLines.length, expectedGroups, `应有 ${expectedGroups} 个策略组，实际 ${groupLines.length}`);
 const groupMap = new Map(groupLines.map((l) => {
   const parts = l.slice('custom_proxy_group='.length).split('`');
   return [parts[0], parts];
@@ -127,6 +130,57 @@ const mediaGroup = groupMap.get('📺 海外流媒体');
 assert.equal(mediaGroup[1], 'select');
 assert.equal(mediaGroup[2], '[]🚀 节点选择');
 assert.ok(!mediaGroup.join('`').includes('DIRECT'), '海外流媒体组不应包含 DIRECT');
+
+// 5.1 Concord smart 智能选择组：4 个地区组各配 1 个，隐藏且与地区组同节点范围（地区内选路）
+for (const [base, pattern] of [
+  ['🇭🇰 香港节点', '(港|HK|hk|Hong Kong|HongKong|hongkong)'],
+  ['🇯🇵 日本节点', '(日本|川日|东京|大阪|泉日|埼玉|沪日|深日|[^-]日|JP|Japan)'],
+  ['🇸🇬 狮城节点', '(新加坡|坡|狮城|SG|Singapore)'],
+  ['🇺🇲 美国节点', '(美|波特兰|达拉斯|俄勒冈|凤凰城|费利蒙|硅谷|拉斯维加斯|洛杉矶|圣何塞|圣克拉拉|西雅图|芝加哥|US|United States)'],
+]) {
+  const smartName = base.replace('节点', '-智能选择');
+  const smart = groupMap.get(smartName);
+  assert.ok(smart, `缺少 smart 智能选择组: ${smartName}`);
+  assert.equal(smart[1], 'smart', `${smartName} 应为 smart 类型`);
+  assert.equal(smart[2], pattern, `${smartName} 节点范围应与地区组一致`);
+  assert.ok(smart.join('`').includes('hidden:true'), `${smartName} 应隐藏`);
+}
+
+// 5.2 品牌专项组：带品牌变体存在且可选 DIRECT，规则集指向专项组
+if (includeBrand) {
+  const teleGroup = groupMap.get('🛡️ 遥测拦截');
+  const byteGroup = groupMap.get('📺 字节去广告');
+  assert.ok(teleGroup && byteGroup, '带品牌变体应有遥测拦截与字节去广告组');
+  assert.ok(teleGroup.join('`').includes('[]DIRECT'), '遥测拦截组应可切换 DIRECT');
+  assert.ok(byteGroup.join('`').includes('[]DIRECT'), '字节去广告组应可切换 DIRECT');
+  const teleIdx = activeRulesetLines.findIndex((l) => l.includes('huawei-telemetry.list'));
+  const byteIdx = activeRulesetLines.findIndex((l) => l.includes('bytedance-ads.list'));
+  assert.ok(activeRulesetLines[teleIdx].startsWith('ruleset=🛡️ 遥测拦截,'), '华为遥测规则集应指向专项组');
+  assert.ok(activeRulesetLines[byteIdx].startsWith('ruleset=📺 字节去广告,'), '字节广告规则集应指向专项组');
+} else {
+  assert.ok(!groupMap.has('🛡️ 遥测拦截') && !groupMap.has('📺 字节去广告'), '无品牌变体不应有专项组');
+  const teleIdx = activeRulesetLines.findIndex((l) => l.includes('huawei-telemetry.list'));
+  assert.equal(teleIdx, -1, '无品牌变体不应有华为遥测规则集');
+}
+
+// 5.3 图标后缀：所有有图标映射的组都必须带 icon: 参数，指向 lishiyaa0/FlClash-icons
+for (const [name, parts] of groupMap) {
+  const isSmart = parts[1] === 'smart';
+  const iconParam = parts.find((p) => p.startsWith('icon:'));
+  if (isSmart && name.endsWith('-智能选择')) {
+    assert.ok(iconParam && iconParam === 'icon:https://raw.githubusercontent.com/lishiyaa0/FlClash-icons/main/color/Magic.png', `${name} 智能选择组应用 Magic 图标`);
+  } else {
+    assert.ok(iconParam, `${name} 应带 icon 图标参数`);
+    assert.ok(iconParam.startsWith('icon:https://raw.githubusercontent.com/lishiyaa0/FlClash-icons/main/'), `${name} 图标应指向 FlClash-icons 仓库`);
+  }
+}
+
+// 5.4 自动选择：smart 类型且节点范围为多地区合集（非全部节点，防跨区漂移）
+const auto = groupMap.get('♻️ 自动选择');
+assert.equal(auto[1], 'smart', '自动选择应为 smart 类型');
+assert.ok(auto[2].includes('Hong Kong') && auto[2].includes('Singapore'), '自动选择节点范围应覆盖各地区');
+assert.notEqual(auto[2], '.*', '自动选择不应引用全部节点');
+assert.ok(!auto.join('`').includes('hidden:true'), '自动选择应显示在面板');
 
 // 6. 生成的专项规则集文件校验
 }

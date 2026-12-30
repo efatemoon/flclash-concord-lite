@@ -76,11 +76,19 @@ const disabled = replaceOptions(code, {
     thirdPartyTracking: false,
   },
   bypassPush: false,
+  dnsLeakProtect: false,
 });
 const offRes = runWithCode(disabled);
 assert.equal(offRes['rule-providers'].hagezi_huawei, undefined, '全关时不应有 hagezi_huawei');
 assert.ok(!offRes.rules.some((r) => r.includes('pangolin-sdk-toutiao')), '全关时不应有穿山甲规则');
 assert.ok(!offRes.rules.some((r) => r.includes('xmpush.xiaomi.com')), '全关时不应有推送放行规则');
+assert.ok(!offRes.dns['nameserver-policy']['rule-set:geolocation-!cn'], 'dnsLeakProtect 关闭时不应改写 DNS 策略');
+
+const dftRes = runWithCode(code);
+assert.ok(dftRes.dns['nameserver-policy']['rule-set:geolocation-!cn'], '默认配置应含国外域名 DNS 走代理策略');
+assert.ok(dftRes.dns['nameserver-policy']['rule-set:geolocation-cn'], '默认配置应含国内域名 DNS 直连策略');
+const noDnsRes = runWithCode(replaceOptions(code, { dnsLeakProtect: false }));
+assert.ok(!noDnsRes.dns['nameserver-policy']['rule-set:geolocation-!cn'], 'dnsLeakProtect 显式 false 时应跳过 DNS 改写');
 
 const xiaomiOnly = replaceOptions(code, {
   byteDanceAds: { enabled: true, douyin: false, hongguo: false, fanqie: true, blockQuic: false },

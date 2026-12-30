@@ -206,5 +206,16 @@ function applyConcordEnhancements(newConfig, options, hooks) {
 
   newConfig.rules = rules;
   newConfig['rule-providers'] = providers;
+
+  // DNS 防泄漏加固：国外域名 DNS 查询走代理出口、国内域名走国内 DNS，仅在用户未显式关闭时应用
+  if (opt.dnsLeakProtect !== false && newConfig.dns && typeof newConfig.dns === 'object') {
+    const dns = { ...newConfig.dns };
+    const policy = { ...(dns['nameserver-policy'] || {}) };
+    policy['rule-set:geolocation-!cn'] = ['1.1.1.1#默认代理', 'https://dns.google/dns-query#默认代理'];
+    policy['rule-set:geolocation-cn'] = ['223.5.5.5#DIRECT', '119.29.29.29#DIRECT'];
+    dns['nameserver-policy'] = policy;
+    newConfig.dns = dns;
+  }
+
   return newConfig;
 }

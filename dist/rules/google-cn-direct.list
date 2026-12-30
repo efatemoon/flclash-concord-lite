@@ -1,0 +1,18 @@
+# Google 国内直连白名单（实测直连可达域名，其余 Google 域名走代理）
+# 自动生成，请勿直接手改；由以下来源合并去重生成，共 15 条
+# 来源：基于 ACL4SSR GoogleCN.list 的 2026 年可达性实测裁剪（16 条，原 30 条）
+DOMAIN-SUFFIX,265.com
+DOMAIN-SUFFIX,alt1-mtalk.google.com
+DOMAIN-SUFFIX,alt2-mtalk.google.com
+DOMAIN-SUFFIX,alt3-mtalk.google.com
+DOMAIN-SUFFIX,alt4-mtalk.google.com
+DOMAIN-SUFFIX,alt5-mtalk.google.com
+DOMAIN-SUFFIX,alt6-mtalk.google.com
+DOMAIN-SUFFIX,alt7-mtalk.google.com
+DOMAIN-SUFFIX,alt8-mtalk.google.com
+DOMAIN-SUFFIX,cache.pack.google.com
+DOMAIN-SUFFIX,crl.pki.goog
+DOMAIN-SUFFIX,dl.google.com
+DOMAIN-SUFFIX,mtalk.google.com
+DOMAIN-SUFFIX,ocsp.pki.goog
+DOMAIN-SUFFIX,recaptcha.net

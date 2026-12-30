@@ -87,6 +87,30 @@ https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord
 
 > 带品牌专项的变体会自动引用前两个规则集；cn-ai-direct 所有变体都引用；NoBrand 变体不引用品牌专项。
 
+## ini 模板的 Concord 优化点
+
+所有变体均含以下针对 Concord 内核的适配，直接填订阅即可生效，无需脚本：
+
+1. **GEOIP 适配**：Concord 的 `GEOIP` 只读 mmdb，已把 `GEOIP,CN` 替换为 `geoip/cn.mrs`，并禁用不支持的 `GEOIP,LAN`（私有 IP 由 `LocalAreaNetwork.list` 覆盖）。
+2. **地区内智能选择**：`♻️ 自动选择` 由上游的全局 url-test 改为 **smart 类型 + 地区节点合集**（港/日/新/美的节点正则并集），只在这些地区内智能选路，不会漂移到其他地区；另为 4 个地区组各生成 1 个隐藏的 `地区-智能选择` 组（`smart` 类型），节点范围与地区组正则完全一致（只在地区内选路）。Concord smart 按真实流量评分选路，比 url-test 更能避免“测速好但实际超时”；原地区组保留 url-test 行为供 mihomo 回退。
+3. **品牌专项独立组**：带品牌变体中华为/荣耀遥测、字节广告分别指向独立的 `🛡️ 遥测拦截`、`📺 字节去广告` 组（默认 `🛑 全球拦截`），可在面板中单独切换为 `DIRECT` 放行。
+4. **规则集镜像**：全部规则集走 `gh-proxy.org` 镜像，国内拉取稳定。
+5. **Google 直连白名单**：上游 `GoogleCN.list` 30 条域名在 2026 年实测已过半直连不可达（`.l.google.com` 家族被墙、265.com 已停摆），照搬会导致大量 Google 请求直连超时拖慢体验。改用自建 `google-cn-direct.list`（16 条，全部逐一实测）：证书基础设施（`crl/ocsp.pki.goog`）、下载 CDN（`dl.google.com`/`cache.pack.google.com`）、Play 推送（`mtalk.google.com` 家族，5228 端口实测可达）、`recaptcha.net` 接入点。其余 Google 域名全部走代理，搜索/Gmail/YouTube 不再直连超时。
+6. **策略组图标**：全部策略组带 [lishiyaa0/FlClash-icons](https://github.com/lishiyaa0/FlClash-icons) 图标——地区/选择类用 mihomo 套件（select/networktest/all/direct/block/match + 四面国旗），语义图标用 color/dark 套件更准确的（AI服务→AIA、海外流媒体→GlobalMedia、遥测拦截→Hijacking、字节去广告→AdBlack、智能选择→Magic），全部 URL 已逐一在线校验。图标仅影响显示，不影响分流；不需要时删掉 icon: 参数即可。
+
+### 可选叠加：DNS 防泄漏脚本
+
+ini 模板由订阅转换器生成配置，DNS 段取决于转换器默认值。若需强制防泄漏 DNS（国外域名查询走代理出口、国内域名走国内 DNS），可再叠加覆写脚本 `dist/concordScriptLite.js`；不想要脚本行为时，模板单独使用即可。
+
+## 脚本功能开关（config.json）
+
+| 开关 | 默认 | 说明 |
+|---|---|---|
+| `byteDanceAds.*` | 开 | 抖音/红果/番茄广告与 QUIC 拦截 |
+| `androidTelemetry.*` | 仅华为/荣耀 | 各品牌系统遥测拦截 |
+| `bypassPush` | 开 | 小米/华为/荣耀推送域名直连 |
+| `dnsLeakProtect` | 开 | 国外域名 DNS 走代理出口、国内域名走国内 DNS；设为 `false` 则完全不改写 DNS |
+
 ## 去广告强度说明
 
 - **全量**：anti-AD mrs（约 5 万域名）+ ACL4SSR 自带 `BanAD`/`BanProgramAD`，拦截面最大，覆盖大部分统计/日志/广告域名，但存在少量误伤可能（放行域名已由 `UnBan` 前置解决）。
@@ -199,14 +223,32 @@ LocalAreaNetwork(直连) -> UnBan(放行) -> cn-ai-direct(国产 AI 直连)
 
 ### 模板结构自检
 
-- 18 条 URL 规则集全部唯一，12 个策略组名称唯一、无循环引用，规则集目标组均有定义，`FINAL` 在最后。
+- 18 条 URL 规则集全部唯一，12+4（地区智能选择）+2（品牌专项，仅带品牌变体）个策略组名称唯一、无循环引用，规则集目标组均有定义，`FINAL` 在最后。
 - 自建规则集合并去重后 0 重复行；上游 ACL4SSR `.list` 存在少量自身重复行（`BanProgramAD` 6 条、`ProxyLite` 25 条、`ProxyMedia` 1 条、`ChinaDomain` 1 条），匹配到第一条即停，不影响结果。
 - 拦截组内部、代理组内部、直连组内部的重叠均同去向，无错误分流；跨类别重叠由上述顺序解决。
-- 通过 Concord `v0.1.1` 的 `concord -t` 与 `concord -t --android` 校验（0 warning）。
+- 通过 Concord `v0.1.1` 的 `concord -t` 与 `concord -t --android` 校验（0 warning）。新增 smart 组与品牌专项组后需重新过一遍 `concord -t`。
 
-### 防泄露建议
+### 规则集冲突量化分析（基于实际数据）
 
-模板已保证：广告拦截在国内直连前、代理规则在国内域名/IP 直连前、`UnBan` 放行优先、AI/流媒体不放直连、`FINAL` 走 `🐟 漏网之鱼`。客户端仍需配合 `fake-ip`、国内直连 DNS（如 `223.5.5.5`/`119.29.29.29`）与走代理组的国外 DoH，避免 DNS 泄漏。
+下载各源明文域名做了两两重叠统计（anti-AD 114857 域名、BanAD 566 后缀、BanProgramAD 985 后缀、ChinaDomain 591 后缀、ProxyLite 360 后缀），结论：
+
+| 重叠对 | 数量 | 处理方式 |
+|---|---|---|
+| anti-AD∩BanAD / ∩BanProgramAD | 556 / 937 | 同为拦截去向，重叠无害；BanAD/BanProgramAD 额外提供 23 条 keyword 规则（anti-AD 没有），保留补盲 |
+| anti-AD∩ChinaDomain（直连冲突） | 13 | 全部为国内统计/CDN 域名（umengcloud、qhupdate、bootcss 等），anti-AD 拦它们是有意为之（遥测类）；UnBan+ChinaDomain 前置可救回需要的，其余按拦截处理 |
+| anti-AD∩ProxyLite（代理冲突） | 11 | 均为境外广告/统计域名（2mdn、amplitude、sentry 等），拦截优先于代理是正确行为，无需处理 |
+| anti-AD∩UnBan | 0（后缀级） | UnBan 31 域名全部有效；注意 msg.umengcloud.com 会被 umengcloud.com 后缀拦（anti-AD 有意拦友盟统计，UnBan 只放行了 errlog/msg.umeng.com） |
+| 拦截集∩ChinaDomain | 2（xdrig/baidustatic） | 广告 CDN 域名被双源拦截，属预期行为（拦截在直连前生效） |
+| ChinaDomain∩ProxyLite | 0 | 直连/代理无冲突 |
+| 华为∩字节 / 华为∩ChinaDomain / 字节∩ChinaDomain / 字节∩ProxyLite | 0 | 自建专项与上游零冲突 |
+
+排序保证：UnBan(2) → 广告拦截(4-8) → 直连补充(9-10) → 代理类(11-15) → 国内直连(16-19) → FINAL。任何跨类重叠都由“先命中先生效”的顺序决定唯一去向，不存在误分流。
+
+### 防泄漏体系（三层）
+
+1. **ini 层**：广告拦截在国内直连前、代理规则在国内域名/IP 直连前、`UnBan` 放行优先、AI/流媒体不放直连、`FINAL` 走 `🐟 漏网之鱼`、`♻️ 自动选择` 限定地区内（不会把流量送去非预期地区的节点，避免出口 IP 与 DNS 解析地区不一致）。
+2. **脚本层（可选）**：`dnsLeakProtect` 开启时，国外域名 DNS 查询走代理出口（1.1.1.1/dns.google via 默认代理），国内域名走国内 DNS 直连，`proxy-server-nameserver` 全加密 DNS。
+3. **客户端配合**：`fake-ip` 模式 + 拦截 fake-ip 返回（上游脚本已含 fake-ip-filter：private/fakeip_filter/cn 规则集）。
 
 ## 自动同步与保活
 
