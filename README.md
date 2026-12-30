@@ -2,16 +2,55 @@
 
 面向 FlClash + Concord 内核的自动同步仓库，每 12 小时拉取上游并重新构建 1 个覆写脚本 + 4 个分流模板变体。
 
+## 快速开始
+
+1. FlClash → 订阅 → 添加 → 下方任选一个模板链接（推荐用镜像链接）。
+2. 覆写 → 导入脚本：`dist/concordScriptLite.js` 的链接（见下文）。
+3. 开启 MITM 并安装信任 CA 证书（URL-REGEX 与去广告改写需要）。
+4. 选不对变体可随时换链接重订，规则集自动随订阅更新。
+
 ## 模板变体选择
 
 所有变体共享同一套规则顺序与冲突处理，只在「去广告强度」和「手机品牌专项」两个维度上不同：
 
-| 模板文件 | 去广告强度 | 手机品牌专项 | 适合 |
+| 变体 | 去广告强度 | 手机品牌专项 | 适合 |
 |---|---|---|---|
-| [`ACL4SSR_Online_Mini_MultiCountry.ini`](dist/ACL4SSR_Online_Mini_MultiCountry.ini)（默认） | 全量（anti-AD mrs + ACL4SSR 去广告） | 华为/荣耀遥测 + 字节系广告 | 华为/荣耀手机 + 用抖音/红果/番茄，想要最强去广告 |
-| [`..._LiteAd.ini`](dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd.ini) | 轻量（AdRules mrs + ACL4SSR 去广告） | 华为/荣耀遥测 + 字节系广告 | 担心 anti-AD 误伤，仍要主力拦截 |
-| [`..._NoBrand.ini`](dist/ACL4SSR_Online_Mini_MultiCountry_NoBrand.ini) | 全量 | 无 | 非华为/荣耀手机、不用字节系 App |
-| [`..._LiteAd_NoBrand.ini`](dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd_NoBrand.ini) | 轻量（AdRules mrs） | 无 | 非华为/荣耀手机、不用字节系 App，且担心误伤 |
+| 默认版 | 全量（anti-AD mrs + ACL4SSR 去广告） | 华为/荣耀遥测 + 字节系广告 | 华为/荣耀手机 + 用抖音/红果/番茄，想要最强去广告 |
+| 轻量版 | 轻量（AdRules mrs + ACL4SSR 去广告） | 华为/荣耀遥测 + 字节系广告 | 担心 anti-AD 误伤，仍要主力拦截 |
+| 全量无品牌版 | 全量 | 无 | 非华为/荣耀手机、不用字节系 App |
+| 轻量无品牌版 | 轻量（AdRules mrs） | 无 | 非华为/荣耀手机、不用字节系 App，且担心误伤 |
+
+### 四个模板的完整订阅链接
+
+**默认版（全量去广告 + 华为/荣耀/字节专项）**
+
+```text
+https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry.ini
+https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry.ini
+```
+
+**轻量版（AdRules 轻量去广告 + 华为/荣耀/字节专项）**
+
+```text
+https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd.ini
+https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd.ini
+```
+
+**全量无品牌版（全量去广告，无品牌专项）**
+
+```text
+https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry_NoBrand.ini
+https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry_NoBrand.ini
+```
+
+**轻量无品牌版（AdRules 轻量去广告，无品牌专项）**
+
+```text
+https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd_NoBrand.ini
+https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/ACL4SSR_Online_Mini_MultiCountry_LiteAd_NoBrand.ini
+```
+
+> 每个变体的第一行是原始链接，第二行是 `gh-proxy.org` 镜像链接（拉取失败时用）。任选其一填入订阅即可。
 
 > anti-AD 官方目前只有一份 `mihomo.mrs` 全量产物，没有官方 lite 版（已核实 anti-ad.net 与其 GitHub 仓库全树）。
 > 「轻量」变体改用 [AdRules](https://github.com/Cats-Team/AdRules)（Cats-Team，3700+ star，每日构建，专为移动设备优化的 lite 聚合规则）的 `adrules-mihomo.mrs` 替代 anti-AD，保留完整 mrs 拦截能力同时降低误伤。
@@ -23,16 +62,14 @@
 镜像：https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/文件名
 ```
 
-## 直接使用
-
-### 精简增强版脚本（FlClash 覆写脚本）
+## 精简增强版脚本（FlClash 覆写脚本）
 
 ```text
 原始：https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/concordScriptLite.js
 镜像：https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/concordScriptLite.js
 ```
 
-### 模板引用的规则集（自动生成，模板内已写好链接）
+### 专项规则集直链（带品牌专项的变体自动引用，无需单独订阅）
 
 - 华为/荣耀系统遥测与广告：`dist/rules/huawei-telemetry.list`，由 `hagezi native.huawei-onlydomains.txt` + [`sources/huawei-telemetry-extra.txt`](sources/huawei-telemetry-extra.txt) 合并去重生成
 - 抖音/红果/番茄广告与追踪：`dist/rules/bytedance-ads.list`，由 `hagezi native.tiktok.extended-onlydomains.txt` + [`sources/bytedance-ads-extra.txt`](sources/bytedance-ads-extra.txt) 合并去重生成
@@ -131,7 +168,7 @@ MetaCubeX 规则集前缀：`https://raw.githubusercontent.com/MetaCubeX/meta-ru
 
 ```text
 LocalAreaNetwork(直连) -> UnBan(放行)
--> anti-AD -> huawei-telemetry -> bytedance-ads -> BanAD -> BanProgramAD(拦截)
+-> 广告 mrs（全量=anti-AD / 轻量=AdRules） -> huawei-telemetry -> bytedance-ads -> BanAD -> BanProgramAD(拦截)
 -> GoogleCN -> SteamCN(直连)
 -> category-ai-!cn(AI服务) -> category-entertainment(海外流媒体)
 -> Telegram(节点选择) -> ProxyMedia(海外流媒体) -> ProxyLite(节点选择)
@@ -139,12 +176,14 @@ LocalAreaNetwork(直连) -> UnBan(放行)
 -> FINAL(漏网之鱼)
 ```
 
+> NoBrand 变体不含 `huawei-telemetry` 与 `bytedance-ads` 两段，其余顺序完全一致。
+
 ### 冲突与重叠处理依据
 
 | 冲突点 | 处理方式 |
 |---|---|
 | `UnBan` 与广告规则 | 10 个放行域名会被 `anti-AD`/`BanAD`/`BanProgramAD` 拦截（如 `tracking.miui.com`、`msg.umeng.com`、`app.adjust.com`、`vd.l.qq.com`）→ `UnBan` 放最前；与 `huawei-telemetry`/`bytedance-ads` 无冲突 |
-| `anti-AD` 与 `BanAD`/`BanProgramAD` | 分别覆盖 556/566（98.2%）与 945/990（95.5%）；`BanAD` 补 23 条 keyword，`BanProgramAD` 补 1 条 keyword、10 条 DOMAIN、19 条 IP-CIDR → 保留两者作补充，排在 `anti-AD` 后 |
+| `anti-AD`/`AdRules` 与 `BanAD`/`BanProgramAD` | `anti-AD` 分别覆盖 556/566（98.2%）与 945/990（95.5%）；`BanAD` 补 23 条 keyword，`BanProgramAD` 补 1 条 keyword、10 条 DOMAIN、19 条 IP-CIDR → 保留两者作补充，排在广告 mrs 后；轻量变体用 AdRules 替代 anti-AD，同理排在其前 |
 | 华为/荣耀遥测与 `cn.mrs` | `hagezi` 华为列表 147 条中 143 条位于 `cn.mrs` 内 → 遥测规则排在 `cn.mrs`/`ProxyLite` 之前 |
 | 字节广告与 `anti-AD` | `anti-AD` 仅覆盖 52 条，缺少 `pangle.io`、`i18n-pglstatp.com`、`novelapp.ixigua.com`、`byteorge.com` 等 → 专项规则排在 `anti-AD` 后、`BanAD` 前 |
 | `category-ai-!cn` 与代理/国内规则 | 与 `ProxyLite` 双向重叠 38/61，与 `cn.mrs` 重叠 7 个国际站域名（`kimi.ai`、`minimax.io`、`qwen.ai` 等）→ AI 规则排最前，走独立 `🤖 AI服务` 组 |
