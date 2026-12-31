@@ -1,4 +1,5 @@
 # 第三方统计/追踪/崩溃上报域名补充（构建时转为 DOMAIN-SUFFIX 并与遥测列表合并去重）
+# 仅收经 DNS 核实、专用于上报的域名；SDK 门控域名见 sources/blocker-sdk-endpoints.json（需上游 SDK 目录命中）
 talkingdata.com
 talkingdata.net
 growingio.com
@@ -6,5 +7,12 @@ appsflyer.com
 adjust.io
 app-measurement.com
 cnzz.com
-ios.bugly.qq.com
-android.bugly.qq.com
+# 腾讯崩溃与遥测
+bugly.qq.com
+beacon.qq.com
+tpstelemetry.tencent.com
+galileotelemetry.tencent.com
+# 数澜设备指纹
+shuzilm.cn
+# AdMaster 监测
+admaster.com.cn

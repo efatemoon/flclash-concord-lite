@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 
@@ -225,6 +226,22 @@ function verifyRuleLists() {
       'DOMAIN-SUFFIX,ads.heytapmobi.com',
       'DOMAIN-SUFFIX,adlog.vivo.com.cn',
       'DOMAIN-SUFFIX,appsflyer.com',
+      // 第三方追踪静态补充
+      'DOMAIN-SUFFIX,beacon.qq.com',
+      'DOMAIN-SUFFIX,tpstelemetry.tencent.com',
+      'DOMAIN-SUFFIX,galileotelemetry.tencent.com',
+      'DOMAIN-SUFFIX,shuzilm.cn',
+      // blocker-catalog SDK 门控域名（上游目录命中后注入）
+      'DOMAIN-SUFFIX,umeng.com',
+      'DOMAIN-SUFFIX,mmstat.com',
+      'DOMAIN-SUFFIX,bugly.qq.com',
+      'DOMAIN-SUFFIX,zhugeio.com',
+      'DOMAIN-SUFFIX,applovin.com',
+      'DOMAIN-SUFFIX,inmobi.com',
+      'DOMAIN-SUFFIX,vungle.com',
+      'DOMAIN-SUFFIX,mintegral.com',
+      'DOMAIN-SUFFIX,unityads.unity3d.com',
+      'DOMAIN-SUFFIX,klevin.cloud',
     ]],
     ['bytedance-ads.list', byteList, 100, [
       'DOMAIN-SUFFIX,pangle.io',
@@ -248,6 +265,19 @@ function verifyRuleLists() {
     for (const needle of mustHave) {
       assert.ok(active.includes(needle), `${label} 缺少关键规则: ${needle}`);
     }
+  }
+
+  // blocker-catalog SDK 目录与映射文件有效性
+  const catalogGz = fs.readFileSync(path.join(root, 'upstream/blocker-sdks.json.gz'));
+  assert.ok(catalogGz.length > 100000, 'blocker-catalog SDK 目录不应为空');
+  const catalog = JSON.parse(zlib.gunzipSync(catalogGz));
+  assert.ok(Array.isArray(catalog.sdks) && catalog.sdks.length >= 400, 'SDK 目录条目应不少于 400');
+  const mapping = JSON.parse(fs.readFileSync(path.join(root, 'sources/blocker-sdk-endpoints.json'), 'utf8'));
+  assert.ok(Array.isArray(mapping.entries) && mapping.entries.length >= 8, 'SDK 映射条目应不少于 8');
+  for (const entry of mapping.entries) {
+    assert.ok(entry.pattern && Array.isArray(entry.domains) && entry.domains.length > 0, '映射条目应包含 pattern 与 domains');
+    const matched = catalog.sdks.filter((sdk) => new RegExp(entry.pattern, 'i').test(`${sdk.id} ${sdk.name || ''}`));
+    assert.ok(matched.length > 0, `映射 pattern 应命中目录中的 SDK: ${entry.pattern}`);
   }
 
   // 三星遥测源确实并入总遥测规则集

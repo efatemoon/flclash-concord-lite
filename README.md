@@ -82,7 +82,7 @@ FlClash 订阅配置（规则完整、无 mmdb 依赖）
 ### 3.1 模板做了哪些处理
 
 1. **基于上游 ACL4SSR 模板重排与补强**：保留 `LocalAreaNetwork`、`UnBan`、`BanAD`、`BanProgramAD`、`SteamCN`、`Telegram`、`ProxyMedia`、`ProxyLite`、`ChinaDomain`、`ChinaCompanyIp` 与 `FINAL` 语义，所有 URL 统一加 `https://gh-proxy.org/` 镜像。
-2. **全部遥测规则默认开启**：合并 hagezi 华为/荣耀、小米、OPPO/realme、vivo、三星五份原生追踪列表 + 静态补充（`sources/telemetry-extra.txt`、`sources/third-party-tracking.txt`）为 `telemetry.list`（约 1500 条）；字节广告合并为 `bytedance-ads.list`（约 990 条）。两者分别指向 `🛡️ 遥测拦截`、`📺 字节去广告`，默认走 `🛑 全球拦截`；需要临时放行时在面板切换为 `DIRECT`。
+2. **全部遥测规则默认开启**：合并 hagezi 华为/荣耀、小米、OPPO/realme、vivo、三星五份原生追踪列表 + 静态补充（`sources/telemetry-extra.txt`、`sources/third-party-tracking.txt`）+ blocker-catalog SDK 门控域名，生成 `telemetry.list`（约 1550 条）；字节广告合并为 `bytedance-ads.list`（约 990 条）。两者分别指向 `🛡️ 遥测拦截`、`📺 字节去广告`，默认走 `🛑 全球拦截`；需要临时放行时在面板切换为 `DIRECT`。
 3. **不再依赖 mmdb/GEOIP/GEOSITE 规则**：私有 IP 与国内 IP 分别使用 `geoip/private.mrs`、`geoip/cn.mrs`（`behavior: ipcidr`、`format: mrs`），适配 FlClash Concord 新内核，同时加载更快、无需下载大体积 mmdb。
 4. **策略组精简且防泄漏**：
    - `🤖 AI服务`：默认 `🇺🇲 美国节点`，成员不含 `DIRECT` 与香港节点。
@@ -127,7 +127,7 @@ geoip/private.mrs（私有 IP 直连）
 
 | 规则集 | 来源与更新 | 去向 |
 |---|---|---|
-| `dist/rules/telemetry.list` | hagezi 五品牌列表（12h 同步）+ `sources/telemetry-extra.txt` + `sources/third-party-tracking.txt` | 🛡️ 遥测拦截 |
+| `dist/rules/telemetry.list` | hagezi 五品牌列表（12h 同步）+ `sources/telemetry-extra.txt` + `sources/third-party-tracking.txt` + blocker-catalog SDK 门控域名 | 🛡️ 遥测拦截 |
 | `dist/rules/bytedance-ads.list` | hagezi TikTok Extended（12h 同步）+ `sources/bytedance-ads-extra.txt` | 📺 字节去广告 |
 | `dist/rules/push-bypass.list` | `sources/push-bypass.txt` | 🎯 全球直连 |
 | `dist/rules/cn-ai-direct.list` | `sources/cn-ai-direct.txt` | 🎯 全球直连 |
@@ -290,11 +290,12 @@ MiSub 的 Safe DNS 默认已生成加密 DoH、`fake-ip`、`respect-rules: true`
 工作流：[`.github/workflows/sync.yml`](.github/workflows/sync.yml)
 
 - **定时**：`cron: 17 */12 * * *`（UTC 00:17 / 12:17，即北京时间 08:17 / 20:17），每 12 小时一次；支持 `workflow_dispatch` 手动触发；修改 `config.json`、`patch/`、`sources/`、构建或测试脚本后 push 自动触发。
-- **同步 12 个上游**：
+- **同步 13 个上游**：
   - `ACL4SSR_Online_Mini_MultiCountry.ini`
   - `GoogleCN.list`、`UnBan.list`、`ChinaDomain.list`、`SteamCN.list`
   - hagezi：`native.huawei`、`native.xiaomi`、`native.oppo-realme`、`native.vivo`、`native.samsung`、`native.tiktok.extended`（六个 `-onlydomains.txt`）
   - 上游覆写脚本 `AIsouler/MyClash/Script/concordScriptLite.js`（构建时只提取 smart/DNS/hosts 参数）
+  - blocker-catalog SDK 目录 `lihenggui/blocker-catalog` 的 `v2-sdks.json.gz`（构建时解压并校验条目数）
 - **容错**：每个源 raw 失败自动回退 `gh-proxy.org` 并重试；全部地址失败时沿用已有 `upstream/` 文件并告警，不中断本次构建。
 - **构建与测试**：`node sync.mjs → node build.mjs → node test.mjs → node test-ini.mjs`；单步超时保护，job 总超时 20 分钟。
 - **自动提交**：`git add -A upstream dist` 后只有存在变更才提交；能跟踪新增、修改和删除的构建产物，避免固定文件清单漏提交。
@@ -308,7 +309,7 @@ MiSub 的 Safe DNS 默认已生成加密 DoH、`fake-ip`、`respect-rules: true`
 需要 Node.js 20+，零第三方依赖：
 
 ```bash
-node sync.mjs      # 同步 12 个上游源（raw 失败回退 gh-proxy）
+node sync.mjs      # 同步 13 个上游源（raw 失败回退 gh-proxy）
 node build.mjs     # 构建 dist/concordScriptLite.js、规则集与 2 个模板
 node test.mjs      # 覆写脚本 + Concord schema 兼容性测试
 node test-ini.mjs  # 模板结构、顺序、规则集与产物数量测试
@@ -330,12 +331,14 @@ node test-ini.mjs  # 模板结构、顺序、规则集与产物数量测试
 │   ├── cn-ai-direct.txt                       # 国产 AI 直连域名
 │   ├── push-bypass.txt                        # 推送直连白名单
 │   ├── telemetry-extra.txt                    # 手机品牌遥测/广告补充域名
-│   └── third-party-tracking.txt               # 第三方追踪/统计补充域名
+│   ├── third-party-tracking.txt               # 第三方追踪/统计补充域名
+│   └── blocker-sdk-endpoints.json             # blocker-catalog SDK 门控域名映射（正则 → 已核实上报域名）
 ├── upstream/                                  # 12 个自动同步的上游源
 │   ├── ACL4SSR_Online_Mini_MultiCountry.ini
 │   ├── GoogleCN.list / UnBan.list / ChinaDomain.list / SteamCN.list
 │   ├── hagezi-*.txt（6 个）
-│   └── concordScriptLite.js                   # 上游覆写脚本（仅构建提取参数）
+│   ├── concordScriptLite.js                   # 上游覆写脚本（仅构建提取参数）
+│   └── blocker-sdks.json.gz                   # blocker-catalog SDK 目录（构建时解压做门控）
 ├── dist/
 │   ├── ACL4SSR_Online_Mini_MultiCountry.ini        # 全量广告过滤模板
 │   ├── ACL4SSR_Online_Mini_MultiCountry_LiteAd.ini # 轻量广告过滤模板
@@ -353,6 +356,17 @@ node test-ini.mjs  # 模板结构、顺序、规则集与产物数量测试
 ---
 
 ## 10. 兼容性与注意事项
+
+### blocker-catalog SDK 门控域名机制
+
+[Blocker](https://github.com/lihenggui/blocker) 的规则库 [blocker-catalog](https://github.com/lihenggui/blocker-catalog) 识别的是 Android 组件类名（需 Shizuku/Root 禁用组件），不能直接转为网络层域名规则；但其 SDK 清单是高质量的「SDK 存在性」上游。本仓库采用「**目录门控 + 域名映射**」合理利用：
+
+1. `sync.mjs` 每 12h 下载 `v2-sdks.json.gz` 到 `upstream/`（gzip 魔数校验；GitHub 失败回退 gh-proxy；全部失败沿用旧文件）；
+2. `build.mjs` 解压并按 `sources/blocker-sdk-endpoints.json` 中的正则逐条匹配 SDK id/名称，命中才把该 SDK 已核实的上报域名注入 `telemetry.list`（构建产物头部写明命中的 SDK 清单）；
+3. 映射域名均为经 DNS 核实、专用于遥测/广告上报的主域（禁止推送/业务域名，避免误伤通知与功能）；
+4. 目录新增 SDK 若命中现有映射即自动生效；未命中映射的 SDK 不注入任何域名（不猜测域名），可按构建提示补充映射。
+
+已映射的 SDK 家族：友盟统计（`umeng.com`/`mmstat.com`）、腾讯 Bugly（`bugly.qq.com`）、腾讯 Beacon 与遥测（`beacon.qq.com`/`tpstelemetry`/`galileotelemetry`）、数澜设备指纹（`shuzilm.cn`）、诸葛 io（`zhugeio.com`）、AppLovin/InMobi/Liftoff-Vungle/Mintegral/Unity Ads/腾讯 Klevin 广告 SDK。纯追踪主机（AdMaster 等）直接在 `sources/third-party-tracking.txt` 静态维护，不依赖目录命中。
 
 - **通用模板**：标准 ACL4SSR ini + mrs 规则集，兼容 MiSub/新版 Subconverter 与 Clash 系内核；不再写 `GEOIP,CN`/GEOSITE 规则，无需 mmdb 与 `GeoSite.dat` 规则匹配；模板自身不含 DNS 字段。
 - **覆写脚本**：面向 FlClash 0.9.x + Concord 新内核，只使用 Concord `config-schema.json` 中的 t0/t1 策略组字段、规则类型与 DNS 字段；旧内核不支持 `smart` 时可在 `config.json` 将 `smartGroups` 设为 `false` 后重建，或只用模板。

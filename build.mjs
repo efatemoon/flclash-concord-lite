@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -38,6 +39,56 @@ const TELEMETRY_LOCAL = [
   'sources/telemetry-extra.txt',
   'sources/third-party-tracking.txt',
 ];
+
+// blocker-catalog SDK 目录门控：正则命中 SDK id/名称时才注入对应上报域名，
+// 目录更新后新 SDK 若命中映射即自动生效；未命中映射的 SDK 在构建时提示，便于后续补充映射
+function loadBlockerSdkMapping() {
+  const mappingPath = path.join(root, 'sources/blocker-sdk-endpoints.json');
+  const mapping = JSON.parse(fs.readFileSync(mappingPath, 'utf8'));
+  if (!Array.isArray(mapping.entries) || mapping.entries.length === 0) {
+    throw new Error('blocker-sdk-endpoints.json 缺少 entries');
+  }
+  for (const entry of mapping.entries) {
+    if (!entry.pattern || !Array.isArray(entry.domains) || entry.domains.length === 0) {
+      throw new Error(`blocker-sdk-endpoints.json 条目无效: ${JSON.stringify(entry).slice(0, 120)}`);
+    }
+    try {
+      new RegExp(entry.pattern, 'i');
+    } catch (err) {
+      throw new Error(`blocker-sdk-endpoints.json 正则无效: ${entry.pattern}: ${err.message}`);
+    }
+  }
+  return mapping;
+}
+
+function resolveCatalogGatedDomains() {
+  const mapping = loadBlockerSdkMapping();
+  const gzPath = path.join(root, 'upstream/blocker-sdks.json.gz');
+  if (!fs.existsSync(gzPath)) {
+    console.warn('blocker-catalog SDK 目录缺失，跳过门控域名注入（仅保留静态遥测域名）');
+    return { domains: new Set(), sources: [] };
+  }
+  const catalog = JSON.parse(zlib.gunzipSync(fs.readFileSync(gzPath)));
+  const sdks = Array.isArray(catalog.sdks) ? catalog.sdks : [];
+  if (sdks.length < 400) {
+    throw new Error(`blocker-catalog SDK 目录条目异常: ${sdks.length}`);
+  }
+  const domains = new Set();
+  const sources = [];
+  for (const entry of mapping.entries) {
+    const regex = new RegExp(entry.pattern, 'i');
+    const matched = sdks.filter((sdk) => regex.test(`${sdk.id} ${sdk.name || ''}`));
+    if (matched.length === 0) {
+      console.warn(`blocker-catalog 中未命中 SDK 映射: ${entry.pattern}，跳过域名 ${entry.domains.join(', ')}`);
+      continue;
+    }
+    for (const domain of entry.domains) domains.add(domain);
+    sources.push(
+      `blocker-catalog 门控：${entry.pattern}（命中 ${matched.length} 个 SDK：${matched.slice(0, 3).map((sdk) => sdk.id).join(', ')}${matched.length > 3 ? ' 等' : ''}）→ ${entry.domains.join(', ')}`,
+    );
+  }
+  return { domains, sources };
+}
 
 function mirrorUrl(url) {
   if (url.startsWith('https://gh-proxy.org/')) return url;
@@ -204,6 +255,9 @@ function buildRuleLists() {
     for (const domain of readDomainLines(path.join(root, local))) telemetryDomains.add(domain);
     telemetrySources.push(local);
   }
+  const gated = resolveCatalogGatedDomains();
+  for (const domain of gated.domains) telemetryDomains.add(domain);
+  telemetrySources.push(...gated.sources);
   writeRuleList(
     path.join(root, 'dist/rules/telemetry.list'),
     '全品牌系统遥测与第三方追踪拦截规则集（华为/荣耀、小米、OPPO/realme、vivo、三星与第三方追踪，默认启用）',

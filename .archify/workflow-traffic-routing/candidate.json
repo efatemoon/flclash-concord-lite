@@ -1,0 +1,166 @@
+{
+  "schema_version": 2,
+  "diagram_type": "workflow",
+  "meta": {
+    "title": "FlClash + Concord 分流与 DNS 防泄漏流程",
+    "locale": "zh-CN",
+    "output": "traffic-routing.html",
+    "quality_profile": "showcase",
+    "legend": {
+      "entries": {
+        "frontend": { "label": "客户端" },
+        "backend": { "label": "内核处理" },
+        "external": { "label": "出口" },
+        "security": { "label": "拦截与兜底" }
+      }
+    }
+  },
+  "lanes": [
+    { "id": "app", "label": "应用与客户端" },
+    { "id": "kernel", "label": "Concord 内核规则链" },
+    { "id": "dns", "label": "DNS 解析策略" },
+    { "id": "out", "label": "出口" },
+    { "id": "EX", "label": "拦截与异常", "variant": "exception" }
+  ],
+  "mainPath": ["conn", "takeover", "match", "policy", "select", "proxy"],
+  "nodes": [
+    {
+      "id": "conn",
+      "lane": "app",
+      "col": 0,
+      "type": "frontend",
+      "icon": "frontend",
+      "label": "应用发起连接",
+      "sublabel": "TUN + 系统代理全接管",
+      "detail": "FlClash 网络页开启虚拟网卡与管理员模式，UDP/53 与不走系统代理的流量全部进入内核，排除域名不包含境外或推送域名"
+    },
+    {
+      "id": "takeover",
+      "lane": "kernel",
+      "col": 0,
+      "type": "backend",
+      "icon": "gateway",
+      "label": "内核接管并还原域名",
+      "sublabel": "fake-ip + sniffer",
+      "detail": "fake-ip 模式配合 sniffer 还原真实域名，fake-ip-filter 用 rule-set: 表达私网/NTP/国内域名，不依赖 GeoSite 数据库"
+    },
+    {
+      "id": "match",
+      "lane": "kernel",
+      "col": 1,
+      "type": "backend",
+      "icon": "filter",
+      "label": "规则链顺序匹配",
+      "sublabel": "21 个规则集，先命中先生效",
+      "detail": "顺序：geoip_private → LAN → UnBan → push → cn-ai-direct → 广告 mrs → 遥测（含 blocker-catalog SDK 门控域名）→ 字节 → BanAD/BanProgramAD → google-cn → SteamCN → AI → 流媒体 → Telegram → ProxyMedia → ProxyLite → ChinaDomain → cn.mrs → ChinaCompanyIp → geoip_cn → FINAL"
+    },
+    {
+      "id": "policy",
+      "lane": "dns",
+      "col": 2,
+      "type": "backend",
+      "icon": "database",
+      "label": "nameserver-policy 解析",
+      "sublabel": "rule-set: 键，无 geosite: 前缀",
+      "detail": "国内与直连域名走国内 DoH（223.5.5.5/doh.pub 直连），私网走 system，AI 与流媒体域名走对应策略组出口 DoH；respect-rules 为 true 且 IPv6 解析关闭，未命中策略的域名经代理组出口 DoH，明文 53 不出内网"
+    },
+    {
+      "id": "select",
+      "lane": "kernel",
+      "col": 3,
+      "type": "backend",
+      "icon": "sync",
+      "label": "策略组选路",
+      "sublabel": "smart 限定港日新美",
+      "detail": "自动选择与四地区组为 smart 类型（600 秒间隔、30ms 容忍、惰性测速、exclude-type: direct），AI 组默认美国且不含 DIRECT 与香港"
+    },
+    {
+      "id": "proxy",
+      "lane": "out",
+      "col": 4,
+      "type": "external",
+      "icon": "cloud",
+      "label": "代理出口发送",
+      "sublabel": "AI/流媒体/Telegram/ProxyLite/FINAL"
+    },
+    {
+      "id": "direct",
+      "lane": "out",
+      "col": 2,
+      "type": "external",
+      "icon": "server",
+      "label": "DIRECT 直连",
+      "sublabel": "国内/放行/Google CN/Steam CN",
+      "detail": "放行类（UnBan、推送、私网）、直连类（ChinaDomain、cn.mrs、geoip_cn、google-cn-direct、SteamCN）与国产 AI 白名单直连，DNS 由国内 DoH 解析"
+    },
+    {
+      "id": "reject",
+      "lane": "EX",
+      "col": 1,
+      "type": "security",
+      "icon": "filter",
+      "label": "广告与遥测 REJECT",
+      "sublabel": "拦截类规则命中",
+      "detail": "广告 mrs、telemetry.list（华为/小米/OPPO/vivo/三星/第三方追踪/blocker-catalog 门控的友盟、Bugly、腾讯遥测、数澜及主流广告 SDK 域名）、bytedance-ads.list、BanAD、BanProgramAD 命中即拒绝"
+    },
+    {
+      "id": "noNode",
+      "lane": "EX",
+      "col": 3,
+      "type": "security",
+      "icon": "failure",
+      "label": "无可用节点兜底",
+      "sublabel": "empty-fallback: REJECT",
+      "detail": "smart 组节点全部不可用时拒绝连接而不是回落直连，防止流量绕过代理造成泄漏"
+    }
+  ],
+  "edges": [
+    { "id": "e1", "from": "conn", "to": "takeover", "label": "全部流量进入内核", "variant": "emphasis" },
+    { "id": "e2", "from": "takeover", "to": "match", "label": "带真实域名匹配", "variant": "emphasis" },
+    { "id": "e3", "from": "match", "to": "policy", "label": "按域名查 DNS 策略", "variant": "emphasis" },
+    { "id": "e4", "from": "policy", "to": "select", "label": "解析结果进入选路", "variant": "emphasis" },
+    { "id": "e5", "from": "select", "to": "proxy", "label": "代理出口发送", "variant": "emphasis" },
+    { "id": "e6", "from": "match", "to": "direct", "label": "命中直连/放行类" },
+    { "id": "e7", "from": "policy", "to": "direct", "label": "国内 DoH 解析" },
+    { "id": "e8", "from": "match", "to": "reject", "label": "命中拦截类", "role": "error", "variant": "security" },
+    { "id": "e9", "from": "select", "to": "noNode", "label": "组内节点全不可用", "role": "error", "variant": "security" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "稳定性与高速的保证",
+      "items": [
+        "自动选择限定港/日/新/美四地区内 smart 选路，避免跨区漂移与全局测速开销",
+        "私有 IP 与国内 IP 用 geoip/*.mrs 加载，不下载 mmdb；AI 与流媒体 DNS 与出口同组，避免解析地区与落地不一致",
+        "规则冲突全部靠顺序消解：放行类在拦截前、拦截类在国内直连前、SteamCN 在流媒体前、cn.mrs 在 ProxyLite 后"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "防泄漏三层",
+      "items": [
+        "DNS 层：respect-rules + 全部 DoH + 代理组出口解析 + 关闭 IPv6 解析，私网走 system",
+        "选路层：AI/流媒体/FINAL 不含 DIRECT；smart 组 empty-fallback 为 REJECT 而非直连",
+        "客户端层：TUN 管理员模式接管 UDP/53，DNS 覆写项保持为空避免覆盖脚本结果"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "已知边界",
+      "items": [
+        "被拦截域名（如 data.bilibili.com）会高频重试并刷满连接日志，属被拦方行为，可将日志级别调至 warning",
+        "Concord 若未加载 GeoSite.dat，方案 B 手动 DNS 覆写中的 geosite: 键不命中，但不泄漏，仅国内域名解析稍慢",
+        "Gemini 等页面首次进入 5-8 秒多为冷 DNS 缓存与 Google 校验，第二次进入明显变快即属正常"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "blocker-catalog SDK 门控",
+      "items": [
+        "定时任务每 12h 拉取 blocker-catalog 的 v2-sdks.json.gz，按 sources/blocker-sdk-endpoints.json 的正则匹配 SDK",
+        "命中才注入该 SDK 已 DNS 核实的上报域名（友盟、Bugly、腾讯遥测、数澜、主流广告 SDK），目录更新自动生效",
+        "未命中映射的新 SDK 不注入任何域名（不猜测），纯追踪主机在 third-party-tracking.txt 静态维护"
+      ]
+    }
+  ]
+}

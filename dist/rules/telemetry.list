@@ -1,5 +1,5 @@
 # 全品牌系统遥测与第三方追踪拦截规则集（华为/荣耀、小米、OPPO/realme、vivo、三星与第三方追踪，默认启用）
-# 自动生成，请勿直接手改；由以下来源合并去重生成，共 1544 条
+# 自动生成，请勿直接手改；由以下来源合并去重生成，共 1557 条
 # 来源：https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.huawei-onlydomains.txt
 # 来源：https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.xiaomi-onlydomains.txt
 # 来源：https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.oppo-realme-onlydomains.txt
@@ -7,6 +7,14 @@
 # 来源：https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.samsung-onlydomains.txt
 # 来源：sources/telemetry-extra.txt
 # 来源：sources/third-party-tracking.txt
+# 来源：blocker-catalog 门控：com\.umeng\.umsdk|com\.lydaas\.qtsdk|umeng（命中 15 个 SDK：com.lydaas.qtsdk.apm.crash, com.lydaas.qtsdk.qt.ab.test, com.lydaas.qtsdk.qt.common 等）→ umeng.com, mmstat.com
+# 来源：blocker-catalog 门控：zhugefe|zhugeio（命中 2 个 SDK：io.github.zhugefe.zhugeio.analytics, io.github.zhugefe.zhugeio.popup）→ zhugeio.com
+# 来源：blocker-catalog 门控：applovin（命中 32 个 SDK：ai.meson.sdk.mediation.applovin, co.notix.applovin.mediation.adapter, com.adview.android.max.adapter 等）→ applovin.com
+# 来源：blocker-catalog 门控：inmobi（命中 33 个 SDK：ai.meson.sdk.mediation.inmobi, com.amazon.android.aps.inmobi.adapter, com.chartboost.helium.inmobi 等）→ inmobi.com
+# 来源：blocker-catalog 门控：vungle|liftoff（命中 15 个 SDK：ai.meson.sdk.mediation.vungle, com.appodeal.ads.sdk.networks.vungle, com.chartboost.helium.vungle 等）→ vungle.com
+# 来源：blocker-catalog 门控：mintegral（命中 15 个 SDK：ai.meson.sdk.mediation.mintegral, cn.jiguang.sdk.ad.adapter.mintegral, com.chartboost.helium.mintegral 等）→ mintegral.com
+# 来源：blocker-catalog 门控：unity3d|mediation\.unity（命中 34 个 SDK：ai.meson.sdk.mediation.unity, com.google.ads.mediation.unity, com.unity3d.ads.mediation.adquality.unity.sdk.bridge 等）→ unityads.unity3d.com
+# 来源：blocker-catalog 门控：klevin（命中 2 个 SDK：com.tencent.klevin.klevinadsdk, com.tradplusad.tradplus.klevin）→ klevin.cloud
 DOMAIN-SUFFIX,0001-metrics1-data-hicloud-com.geac.dbankedge.cn
 DOMAIN-SUFFIX,0001-metrics1-drcn-dt-dbankcloud-cn.geac.dbankedge.cn
 DOMAIN-SUFFIX,0002-metrics1-drcn-dt-dbankcloud-cn.geac.dbankedge.cn
@@ -50,6 +58,7 @@ DOMAIN-SUFFIX,adjust.io
 DOMAIN-SUFFIX,adlog.vivo.com
 DOMAIN-SUFFIX,adlog.vivo.com.cn
 DOMAIN-SUFFIX,adm-smc-cn.heytapmobi.com
+DOMAIN-SUFFIX,admaster.com.cn
 DOMAIN-SUFFIX,adreq.vivo.com.cn
 DOMAIN-SUFFIX,ads-api.vivo.com
 DOMAIN-SUFFIX,ads-bdapi-my.heytapmobile.com
@@ -125,7 +134,6 @@ DOMAIN-SUFFIX,analytics.bigdata.samsung.com
 DOMAIN-SUFFIX,analytics.mpay.samsung.com
 DOMAIN-SUFFIX,analytics.samsungedo.com
 DOMAIN-SUFFIX,analytics.samsungknox.com
-DOMAIN-SUFFIX,android.bugly.qq.com
 DOMAIN-SUFFIX,api-cn.cdo.heytapmobi.com
 DOMAIN-SUFFIX,api-gl.cdo.heytapmobi.com
 DOMAIN-SUFFIX,api-id.game.heytapmobi.com
@@ -183,6 +191,7 @@ DOMAIN-SUFFIX,appconf-ocs-sgp.heytapdl.com
 DOMAIN-SUFFIX,appconf-ocs-us.heytapdl.com
 DOMAIN-SUFFIX,appconf-sgp.heytapdl.com
 DOMAIN-SUFFIX,appconf.heytapdownload.com
+DOMAIN-SUFFIX,applovin.com
 DOMAIN-SUFFIX,appsflyer.com
 DOMAIN-SUFFIX,appstore-trace-h5sdk.vivo.com.cn
 DOMAIN-SUFFIX,appstore.cdn.pandora.xiaomi.com
@@ -242,6 +251,7 @@ DOMAIN-SUFFIX,awsusor0-cdn.fds-ssl.api.xiaomi.com
 DOMAIN-SUFFIX,az.appstore.vivo.com.cn
 DOMAIN-SUFFIX,b2banalytics.samsungknox.com
 DOMAIN-SUFFIX,be.tv.global.mi.com
+DOMAIN-SUFFIX,beacon.qq.com
 DOMAIN-SUFFIX,bgp.fe01.c3.xiaomi.com
 DOMAIN-SUFFIX,bigdata-lbs-pri-c3.alb.xiaomi.com
 DOMAIN-SUFFIX,bigdata.ssp.samsung.com
@@ -277,6 +287,7 @@ DOMAIN-SUFFIX,bsp-di-in.heytapmobile.com
 DOMAIN-SUFFIX,bsp-di-us.heytapmobile.com
 DOMAIN-SUFFIX,bsp.sasdc.pandora.xiaomi.com
 DOMAIN-SUFFIX,bss.pandora.xiaomi.com
+DOMAIN-SUFFIX,bugly.qq.com
 DOMAIN-SUFFIX,bugreport.xiaomi.net
 DOMAIN-SUFFIX,business.samsungusa.com
 DOMAIN-SUFFIX,by.tv.global.mi.com
@@ -619,6 +630,7 @@ DOMAIN-SUFFIX,fxltsbl.com
 DOMAIN-SUFFIX,g-api-eu.ekatox.com
 DOMAIN-SUFFIX,g-api-in.ekatox.com
 DOMAIN-SUFFIX,g-api-ru.ekatox.com
+DOMAIN-SUFFIX,galileotelemetry.tencent.com
 DOMAIN-SUFFIX,gallery.cdn.pandora.xiaomi.com
 DOMAIN-SUFFIX,gamebox.sec.intl.miui.com
 DOMAIN-SUFFIX,gamebox.sec.miui.com
@@ -803,10 +815,10 @@ DOMAIN-SUFFIX,ind-howl.api.intl.miui.com
 DOMAIN-SUFFIX,india.miui.com
 DOMAIN-SUFFIX,inf.miui.com
 DOMAIN-SUFFIX,info.analysis.kp.sec.miui.com
+DOMAIN-SUFFIX,inmobi.com
 DOMAIN-SUFFIX,intl.up.w.xk.miui.com
 DOMAIN-SUFFIX,invitation.samsungiotcloud.com
 DOMAIN-SUFFIX,invoice.netroam.mihome.xiaomi.net
-DOMAIN-SUFFIX,ios.bugly.qq.com
 DOMAIN-SUFFIX,iot-earbuds-cn.heytapmobi.com
 DOMAIN-SUFFIX,ip.ptqy.gitv.tv
 DOMAIN-SUFFIX,iq.tv.global.mi.com
@@ -818,6 +830,7 @@ DOMAIN-SUFFIX,jupiter.rus.sys.miui.com
 DOMAIN-SUFFIX,jupiter.sys.miui.com
 DOMAIN-SUFFIX,kaikai-now.eu.cosmose.co
 DOMAIN-SUFFIX,kaikai-now.sg.cosmose.co
+DOMAIN-SUFFIX,klevin.cloud
 DOMAIN-SUFFIX,kpu.samsungelectronics.com
 DOMAIN-SUFFIX,kuyun.com
 DOMAIN-SUFFIX,kz-analyzer-appstore.vivoglobal.com
@@ -994,6 +1007,7 @@ DOMAIN-SUFFIX,mibi.api.xiaomi.com
 DOMAIN-SUFFIX,mibi.stat.pt.xiaomi.com
 DOMAIN-SUFFIX,mibi.xiaomi.com
 DOMAIN-SUFFIX,migc.g.mi.com
+DOMAIN-SUFFIX,mintegral.com
 DOMAIN-SUFFIX,mis.g.mi.com
 DOMAIN-SUFFIX,misc.pandora.xiaomi.com
 DOMAIN-SUFFIX,mishop.cdn.pandora.xiaomi.com
@@ -1014,6 +1028,7 @@ DOMAIN-SUFFIX,miui.net
 DOMAIN-SUFFIX,mlog.search.xiaomi.net
 DOMAIN-SUFFIX,mm-miuilog.sms.intl.xiaomi.com
 DOMAIN-SUFFIX,mm.tv.global.mi.com
+DOMAIN-SUFFIX,mmstat.com
 DOMAIN-SUFFIX,moa-upload-in.allawnos.com
 DOMAIN-SUFFIX,moa-upload-online-in.coloros.com
 DOMAIN-SUFFIX,moa-upload-online.coloros.com
@@ -1369,6 +1384,7 @@ DOMAIN-SUFFIX,shealth-analytics-api.samsunghealth.com
 DOMAIN-SUFFIX,shealth-analytics-stg-api.samsunghealth.com
 DOMAIN-SUFFIX,shoes.app-xae.xiaomi.com
 DOMAIN-SUFFIX,shop.pandora.xiaomi.com
+DOMAIN-SUFFIX,shuzilm.cn
 DOMAIN-SUFFIX,si.ptqy.gitv.tv
 DOMAIN-SUFFIX,sia.internet.apps.samsung.com
 DOMAIN-SUFFIX,sidebar-apps-eu.allawnos.com
@@ -1432,6 +1448,7 @@ DOMAIN-SUFFIX,th.tv.global.mi.com
 DOMAIN-SUFFIX,thm.market.xiaomi.com
 DOMAIN-SUFFIX,time.video.ptqy.gitv.tv
 DOMAIN-SUFFIX,tj1.stagingouter.pay.xiaomi.com
+DOMAIN-SUFFIX,tpstelemetry.tencent.com
 DOMAIN-SUFFIX,tr-album-api.vivoglobal.com
 DOMAIN-SUFFIX,tr-api-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,tr-cota.vivoglobal.com
@@ -1490,9 +1507,11 @@ DOMAIN-SUFFIX,uk-monitor-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,uk-nrt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,uk-prt-stsdk.vivoglobal.com
 DOMAIN-SUFFIX,uk-timesync.vivoglobal.com
+DOMAIN-SUFFIX,umeng.com
 DOMAIN-SUFFIX,ums-rum-cn.heytapimage.com
 DOMAIN-SUFFIX,ums-rum-global.heytapimage.com
 DOMAIN-SUFFIX,ums-telemetry-cn.heytapmobi.com
+DOMAIN-SUFFIX,unityads.unity3d.com
 DOMAIN-SUFFIX,update.avlyun.sec.miui.com
 DOMAIN-SUFFIX,upgrade.pandora.xiaomi.com
 DOMAIN-SUFFIX,upu.samsungelectronics.com
@@ -1517,6 +1536,7 @@ DOMAIN-SUFFIX,virusinfo-cloudscan-in.heytapmobile.com
 DOMAIN-SUFFIX,vn-miuilog.sms.intl.xiaomi.com
 DOMAIN-SUFFIX,vn.tv.global.mi.com
 DOMAIN-SUFFIX,voip.game.xiaomi.com
+DOMAIN-SUFFIX,vungle.com
 DOMAIN-SUFFIX,w.pandora.xiaomi.com
 DOMAIN-SUFFIX,wap.game.xiaomi.com
 DOMAIN-SUFFIX,wtradv.market.xiaomi.com
@@ -1545,6 +1565,7 @@ DOMAIN-SUFFIX,zen-core-fr.allawnos.com
 DOMAIN-SUFFIX,zen-core-in.allawnos.com
 DOMAIN-SUFFIX,zen-core-sg.allawnos.com
 DOMAIN-SUFFIX,zen-core-us.allawnos.com
+DOMAIN-SUFFIX,zhugeio.com
 DOMAIN-SUFFIX,zn8qwjgdslpyjq5n3-samsungcustomerboard.siteintercept.qualtrics.com
 DOMAIN-SUFFIX,zn9xowqszdbqtbfwx-seasamsung.siteintercept.qualtrics.com
 DOMAIN-SUFFIX,znewylzpqds1jt1sh-samsunggdc.siteintercept.qualtrics.com

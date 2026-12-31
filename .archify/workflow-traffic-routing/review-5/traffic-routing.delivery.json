@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "7aa27440-91ea-43d1-8356-b04a00048d38",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "D:\\ProgramsData\\Antigravity-work\\flclash-concord-lite\\.archify\\workflow-traffic-routing\\candidate.json",
+  "output": "D:\\ProgramsData\\Antigravity-work\\flclash-concord-lite\\.archify\\workflow-traffic-routing\\review-5\\traffic-routing.html",
+  "specification": {
+    "sha256": "66764c64135baa48a00544ff943a54048c5186cd4e732dd4f12fb54966151092",
+    "bytes": 7442
+  },
+  "artifact": {
+    "sha256": "02c1f180b01f4e45891d0bcd0a7cd33e0c38c0b54d165861bc3049e6d43505a8",
+    "bytes": 882385
+  }
+}

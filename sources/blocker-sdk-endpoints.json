@@ -1,0 +1,45 @@
+{
+  "comment": "blocker-catalog SDK 门控域名映射：正则命中上游 SDK 目录（upstream/blocker-sdks.json.gz）中的 SDK id 或名称时，才把 domains 注入 telemetry.list；domains 必须是经 DNS 核实、专用于遥测/广告上报的域名，禁止包含推送或业务接口域名",
+  "entries": [
+    {
+      "pattern": "com\\.umeng\\.umsdk|com\\.lydaas\\.qtsdk|umeng",
+      "domains": ["umeng.com", "mmstat.com"],
+      "note": "友盟统计/应用分析（umeng.com 含分享统计与推送接口，如遇推送丢失可将 push.umeng.com 加入 UnBan 放行）"
+    },
+    {
+      "pattern": "zhugefe|zhugeio",
+      "domains": ["zhugeio.com"],
+      "note": "诸葛 io 行为分析"
+    },
+    {
+      "pattern": "applovin",
+      "domains": ["applovin.com"],
+      "note": "AppLovin 广告 SDK"
+    },
+    {
+      "pattern": "inmobi",
+      "domains": ["inmobi.com"],
+      "note": "InMobi 广告 SDK"
+    },
+    {
+      "pattern": "vungle|liftoff",
+      "domains": ["vungle.com"],
+      "note": "Liftoff Monetize（原 Vungle）广告 SDK"
+    },
+    {
+      "pattern": "mintegral",
+      "domains": ["mintegral.com"],
+      "note": "汇量科技 Mintegral 广告 SDK"
+    },
+    {
+      "pattern": "unity3d|mediation\\.unity",
+      "domains": ["unityads.unity3d.com"],
+      "note": "Unity Ads 广告 SDK"
+    },
+    {
+      "pattern": "klevin",
+      "domains": ["klevin.cloud"],
+      "note": "腾讯 Klevin 广告 SDK"
+    }
+  ]
+}

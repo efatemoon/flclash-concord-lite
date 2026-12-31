@@ -84,6 +84,15 @@ const targets = [
         text.includes('nameserver-policy')) ||
       '缺少 Concord 覆写脚本关键结构',
   },
+  {
+    dest: 'upstream/blocker-sdks.json.gz',
+    urls: [
+      'https://github.com/lihenggui/blocker-catalog/releases/latest/download/v2-sdks.json.gz',
+      'https://gh-proxy.org/https://github.com/lihenggui/blocker-catalog/releases/latest/download/v2-sdks.json.gz',
+    ],
+    // gzip 二进制下载，写入后由构建阶段解压并校验 SDK 条目数量
+    binary: true,
+  },
 ];
 
 async function download(url) {
@@ -92,20 +101,29 @@ async function download(url) {
     signal: AbortSignal.timeout(15000),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return res.text();
+  const buffer = Buffer.from(await res.arrayBuffer());
+  return buffer;
 }
 
 async function syncTarget(target) {
   const dest = path.join(root, target.dest);
-  let content = '';
+  let content = null;
   let lastErr;
   for (let attempt = 0; attempt < 2 && !content; attempt++) {
     for (const url of target.urls) {
       try {
-        const text = await download(url);
-        const check = target.validate(text);
-        if (check !== true) throw new Error(`内容校验失败：${check}`);
-        content = text;
+        const buffer = await download(url);
+        if (!target.binary) {
+          const text = buffer.toString('utf8');
+          const check = target.validate(text);
+          if (check !== true) throw new Error(`内容校验失败：${check}`);
+          content = buffer;
+        } else {
+          if (buffer.length < 4 || buffer[0] !== 0x1f || buffer[1] !== 0x8b) {
+            throw new Error('内容校验失败：不是 gzip 文件');
+          }
+          content = buffer;
+        }
         console.log('Fetched', url);
         break;
       } catch (err) {
@@ -122,8 +140,8 @@ async function syncTarget(target) {
     throw new Error(`全部上游地址获取失败 (${path.basename(dest)}): ${lastErr?.message}`);
   }
   fs.mkdirSync(path.dirname(dest), { recursive: true });
-  fs.writeFileSync(dest, content, 'utf8');
-  console.log(`Saved ${target.dest} (${content.length} chars)`);
+  fs.writeFileSync(dest, content);
+  console.log(`Saved ${target.dest} (${content.length} bytes)`);
 }
 
 for (const target of targets) {
