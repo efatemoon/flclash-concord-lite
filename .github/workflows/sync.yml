@@ -2,7 +2,7 @@ name: Sync upstream & build
 
 on:
   schedule:
-    # 每 12 小时同步一次（UTC 00:17 / 12:17）
+    # 每 12 小时同步一次（UTC 00:17 / 12:17，北京时间 08:17 / 20:17）
     - cron: '17 */12 * * *'
   workflow_dispatch:
   push:
@@ -39,12 +39,15 @@ jobs:
           node-version: 22
 
       - name: Sync upstream
+        timeout-minutes: 10
         run: node sync.mjs
 
       - name: Build
+        timeout-minutes: 5
         run: node build.mjs
 
       - name: Test
+        timeout-minutes: 5
         run: |
           node test.mjs
           node test-ini.mjs
@@ -55,13 +58,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if ! git diff --quiet -- upstream/GoogleCN.list upstream/UnBan.list upstream/ChinaDomain.list upstream/SteamCN.list upstream/ACL4SSR_Online_Mini_MultiCountry.ini upstream/hagezi-huawei-onlydomains.txt upstream/hagezi-tiktok-extended-onlydomains.txt dist/; then
-            git add upstream/ dist/
-            git commit -m "自动同步上游模板、Google直连列表与规则源并重新构建"
+          git add -A upstream dist
+          if ! git diff --cached --quiet; then
+            git commit -m "自动同步上游模板、规则源与覆写脚本并重新构建"
             git pull --rebase origin main
             git push origin HEAD:main
           else
-            echo "上游无变化，无需提交"
+            echo "上游与构建产物无变化，无需提交"
           fi
 
   keepalive:
@@ -79,6 +82,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main
 
           LAST_COMMIT=$(git log -1 --format=%ct 2>/dev/null || echo 0)
           NOW=$(date +%s)

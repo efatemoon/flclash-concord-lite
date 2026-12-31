@@ -1,0 +1,10 @@
+# 第三方统计/追踪/崩溃上报域名补充（构建时转为 DOMAIN-SUFFIX 并与遥测列表合并去重）
+talkingdata.com
+talkingdata.net
+growingio.com
+appsflyer.com
+adjust.io
+app-measurement.com
+cnzz.com
+ios.bugly.qq.com
+android.bugly.qq.com

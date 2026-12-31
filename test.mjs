@@ -122,13 +122,18 @@ assert.ok(
   '原 MATCH 后的规则应保留在 MATCH 之前',
 );
 
-// smart 组只升级自动选择与四地区 url-test；其他 url-test 组保持原样
+// smart 组只升级自动选择与四地区 url-test；使用上游脚本的 smart 参数
 const groupMap = new Map(res['proxy-groups'].map((g) => [g.name, g]));
 for (const name of ['♻️ 自动选择', '🇭🇰 香港节点', '🇯🇵 日本节点']) {
   const group = groupMap.get(name);
   assert.equal(group.type, 'smart', `${name} 应升级为 smart`);
   assert.equal(group.tolerance, 30, `${name} tolerance 应为 30`);
   assert.equal(group.lazy, true, `${name} 应惰性测速`);
+  assert.equal(group.interval, 600, `${name} interval 应使用上游参数 600`);
+  assert.equal(group.url, 'https://captive.apple.com', `${name} 测速地址应使用上游参数`);
+  assert.equal(group.timeout, 5000, `${name} timeout 应使用上游参数 5000`);
+  assert.equal(group['max-failed-times'], 3, `${name} 最大失败次数应为 3`);
+  assert.equal(group['exclude-type'], 'direct', `${name} 应排除 direct 类型`);
   assert.equal(group['empty-fallback'], 'REJECT', `${name} 应设 empty-fallback REJECT`);
 }
 assert.equal(groupMap.get('🌐 DNS 出口').type, 'url-test', 'DNS 出口组不应被改为 smart');
@@ -192,7 +197,9 @@ assert.equal(res.dns['use-hosts'], true);
 assert.equal(res.dns.ipv6, false, 'DNS 加固应关闭 IPv6 解析防泄漏');
 const v6 = makeConfig();
 v6.dns.ipv6 = true;
+v6.ipv6 = true;
 assert.equal(main(v6).dns.ipv6, false, '配置中开启 IPv6 时也应关闭防泄漏');
+assert.equal(main(v6).ipv6, false, '顶层 ipv6 应关闭');
 
 // 自动补充的 DNS 专用 domain provider（复用已有 cn provider，不重复）
 const providersAfter = res['rule-providers'];
@@ -293,5 +300,134 @@ assert.ok(keepHostsRes.hosts['dns.google'], '缺失的 hosts 项应补充');
 
 // 空配置安全
 assert.deepEqual(main({}), {});
+
+// 上游参数提取与生成脚本一致性
+assert.match(code, /const UPSTREAM_OPTIONS = /, '生成脚本应包含从上游提取的参数');
+const upstreamScript = fs.readFileSync(path.join(root, 'upstream/concordScriptLite.js'), 'utf8');
+assert.ok(upstreamScript.includes("'exclude-type': 'direct'"), '应同步上游 smart exclude-type 参数');
+assert.ok(upstreamScript.includes("'empty-fallback': 'REJECT'"), '应同步上游 empty-fallback 参数');
+assert.ok(upstreamScript.includes("url: 'https://captive.apple.com'"), '应同步上游测速地址');
+assert.ok(upstreamScript.includes("'services.googleapis.cn': 'services.googleapis.com'"), '应同步上游 hosts 规则');
+
+// Concord 新内核 schema 兼容性：只使用内核声明的字段与规则类型
+const CONCORD_GROUP_TYPES = new Set(['select', 'url-test', 'fallback', 'load-balance', 'smart']);
+const CONCORD_GROUP_KEYS = new Set([
+  'name',
+  'type',
+  'proxies',
+  'use',
+  'use-position',
+  'url',
+  'interval',
+  'timeout',
+  'max-failed-times',
+  'empty-fallback',
+  'lazy',
+  'disable-udp',
+  'filter',
+  'exclude-filter',
+  'exclude-type',
+  'expected-status',
+  'include-all',
+  'include-all-proxies',
+  'include-all-providers',
+  'hidden',
+  'icon',
+  'tolerance',
+  'policy-priority',
+  'default-selected',
+  'strategy',
+  'hash-key',
+]);
+const CONCORD_DNS_KEYS = new Set([
+  'enable',
+  'enhanced-mode',
+  'nameserver',
+  'default-nameserver',
+  'nameserver-policy',
+  'proxy-server-nameserver',
+  'direct-nameserver',
+  'direct-nameserver-follow-policy',
+  'use-hosts',
+  'use-system-hosts',
+  'respect-rules',
+  'fake-ip-range',
+  'fake-ip-filter',
+  'fake-ip-filter-mode',
+  'fake-ip-ttl',
+  'fake-ip-disable-mapping',
+  'ipv6',
+  'fallback',
+  'fallback-lazy-query',
+  'fallback-filter',
+  'ipv6-timeout',
+  'prefer-h3',
+  'cache-algorithm',
+  'cache-max-size',
+  'fake-ip-range6',
+  'proxy-server-nameserver-policy',
+  'listen',
+  'listen-routing-mark',
+]);
+const CONCORD_RULE_TYPES = new Set([
+  'DOMAIN',
+  'DOMAIN-SUFFIX',
+  'DOMAIN-KEYWORD',
+  'DOMAIN-REGEX',
+  'GEOSITE',
+  'GEOIP',
+  'SRC-GEOIP',
+  'IP-CIDR',
+  'IP-CIDR6',
+  'SRC-IP-CIDR',
+  'IP-SUFFIX',
+  'SRC-IP-SUFFIX',
+  'SRC-PORT',
+  'DST-PORT',
+  'IN-PORT',
+  'PROCESS-NAME',
+  'PROCESS-PATH',
+  'PROCESS-NAME-REGEX',
+  'PROCESS-PATH-REGEX',
+  'PROCESS-NAME-WILDCARD',
+  'PROCESS-PATH-WILDCARD',
+  'NETWORK',
+  'UID',
+  'IN-TYPE',
+  'IN-USER',
+  'AND',
+  'OR',
+  'NOT',
+  'RULE-SET',
+  'MATCH',
+  'SUB-RULE',
+  'IP-ASN',
+  'SRC-IP-ASN',
+  'DOMAIN-WILDCARD',
+  'DSCP',
+  'IN-NAME',
+  'REMATCH-NAME',
+  'URL-REGEX',
+  'USER-AGENT',
+  'SCRIPT',
+]);
+for (const group of res['proxy-groups']) {
+  assert.ok(CONCORD_GROUP_TYPES.has(group.type), `Concord 不支持的策略组类型: ${group.type}`);
+  for (const key of Object.keys(group)) {
+    assert.ok(CONCORD_GROUP_KEYS.has(key), `Concord 不支持的策略组字段: ${group.name}.${key}`);
+  }
+}
+for (const key of Object.keys(res.dns)) {
+  assert.ok(CONCORD_DNS_KEYS.has(key), `Concord 不支持的 DNS 字段: ${key}`);
+}
+for (const rule of res.rules) {
+  const type = rule.split(',')[0];
+  assert.ok(CONCORD_RULE_TYPES.has(type), `Concord 不支持的规则类型: ${type}`);
+  if (type === 'URL-REGEX') {
+    assert.equal(rule.split(',').length, 3, 'URL-REGEX 载荷不应包含未转义逗号');
+  }
+}
+assert.deepEqual(res.dns['fake-ip-filter'], [...new Set(res.dns['fake-ip-filter'])], 'fake-ip-filter 不应重复');
+assert.ok(!Object.keys(res.dns['nameserver-policy']).some((key) => key.startsWith('geosite:')), 'DNS 策略不应依赖 geosite 数据库');
 
 console.log('All tests passed');

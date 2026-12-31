@@ -1,4 +1,4 @@
-// 自动生成文件：由 patch/enhance.js + config.json 构建，请勿直接手改。
+// 自动生成文件：由 upstream/concordScriptLite.js + patch/enhance.js + config.json 构建，请勿直接手改。
 const ENHANCEMENT_OPTIONS = {
   "geoipToMrs": true,
   "smartGroups": true,
@@ -12,13 +12,56 @@ const ENHANCEMENT_OPTIONS = {
     "blockQuic": true
   }
 };
+const UPSTREAM_OPTIONS = {
+  "smart": {
+    "timeout": 5000,
+    "url": "https://captive.apple.com",
+    "max-failed-times": 3,
+    "empty-fallback": "REJECT",
+    "interval": 600,
+    "lazy": true,
+    "tolerance": 30,
+    "exclude-type": "direct"
+  },
+  "dns": {
+    "chinaDns": [
+      "223.5.5.5#DIRECT",
+      "119.29.29.29#DIRECT"
+    ],
+    "foreignDns": [
+      "1.1.1.1#默认代理",
+      "https://dns.google/dns-query#默认代理"
+    ],
+    "defaultDns": [
+      "114.114.114.114#DIRECT",
+      "tls://223.5.5.5#DIRECT",
+      "https://1.12.12.12/dns-query#DIRECT"
+    ],
+    "proxyServerDns": [
+      "114.114.114.114#DIRECT",
+      "tls://223.5.5.5#DIRECT",
+      "https://doh.pub/dns-query#DIRECT"
+    ],
+    "hosts": {
+      "doh.pub": [
+        "1.12.12.12",
+        "120.53.53.53"
+      ],
+      "dns.google": [
+        "8.8.8.8",
+        "8.8.4.4"
+      ],
+      "services.googleapis.cn": "services.googleapis.com"
+    }
+  }
+};
 
 const ICON_ROOT = 'https://gh-proxy.org/https://raw.githubusercontent.com/lishiyaa0/FlClash-icons/main/';
 const GEOIP_MRS_BASE = 'https://gh-proxy.org/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/';
 const GEOSITE_MRS_BASE = 'https://gh-proxy.org/https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/';
 const REPO_RULES_BASE = 'https://gh-proxy.org/https://raw.githubusercontent.com/efatemoon/flclash-concord-lite/main/dist/rules/';
 
-// FlClash 策略组图标：按组名精确匹配，图标来自 lishiyaa0/FlClash-icons
+// FlClash 策略组图标：按组名精确匹配 FlClash-icons 资源路径
 const GROUP_ICONS = {
   '🚀 节点选择': 'mihomo/select.png',
   '♻️ 自动选择': 'mihomo/networktest.png',
@@ -56,9 +99,10 @@ function findDnsProxyGroup(groups) {
   return candidate ? candidate.name : '';
 }
 
-function applyConcordEnhancements(config, options) {
+function applyConcordEnhancements(config, options, upstreamOptions) {
   if (!config || typeof config !== 'object') return config;
   const opt = options || {};
+  const upstream = upstreamOptions || {};
   const result = { ...config };
 
   const groups = Array.isArray(result['proxy-groups'])
@@ -116,22 +160,30 @@ function applyConcordEnhancements(config, options) {
     }
   }
 
-  // smart 策略组：把自动选择与地区 url-test 组升级为 Concord smart，并按实际可用性兜底
+  // smart 策略组：使用 smart 检测参数，只升级自动选择与四地区组
   if (opt.smartGroups !== false && groups) {
+    const smartOptions = {
+      url: 'https://captive.apple.com',
+      interval: 600,
+      timeout: 5000,
+      'max-failed-times': 3,
+      'empty-fallback': 'REJECT',
+      lazy: true,
+      tolerance: 30,
+      'exclude-type': 'direct',
+      ...(upstream.smart || {}),
+      type: 'smart',
+    };
     for (const group of groups) {
       if (!group || group.type !== 'url-test') continue;
       const isAuto = group.name === '♻️ 自动选择';
       const isRegion = typeof group.name === 'string' && /^(?:🇭🇰|🇯🇵|🇸🇬|🇺🇲).*节点$/.test(group.name);
       if (!isAuto && !isRegion) continue;
-      group.type = 'smart';
-      group.tolerance = 30;
-      if (group.interval === undefined) group.interval = 300;
-      if (group.lazy === undefined) group.lazy = true;
-      if (group['empty-fallback'] === undefined) group['empty-fallback'] = 'REJECT';
+      Object.assign(group, smartOptions);
     }
   }
 
-  // 字节系高级拦截：域名名单由带品牌变体的 ini 规则集承担，这里只补模板规则集表达不了的 URL-REGEX / AND / QUIC
+  // 字节系高级拦截：域名名单由 ini 的遥测/字节规则集承担，这里只补模板规则集表达不了的 URL-REGEX / AND / QUIC
   const byteOpt = opt.byteDanceAds || {};
   const byteGroup = groups ? groups.find((group) => group && group.name === '📺 字节去广告') : null;
   if (byteOpt.enabled !== false && byteGroup) {
@@ -209,9 +261,10 @@ function applyConcordEnhancements(config, options) {
 
   if (Array.isArray(result.rules) || rules.length > 0) result.rules = rules;
 
-  // DNS 防泄漏加固：Concord 不支持 geosite: 前缀时无法命中，改用 rule-set:<provider> 表达
+  // DNS 防泄漏加固：nameserver-policy 统一使用 rule-set:<provider> 表达，避免依赖 GeoSite 数据库
   // 国外域名走代理出口 DoH、国内/直连域名走国内 DoH、局域网走 system、节点域名解析全加密直连
   if (opt.dnsLeakProtect !== false && result.dns && typeof result.dns === 'object') {
+    result.ipv6 = false;
     const dns = { ...result.dns };
     dns.enable = true;
     dns.ipv6 = false;
@@ -339,9 +392,17 @@ function applyConcordEnhancements(config, options) {
     }
 
     const hosts = result.hosts && typeof result.hosts === 'object' ? { ...result.hosts } : {};
-    if (!('doh.pub' in hosts)) hosts['doh.pub'] = ['1.12.12.12', '120.53.53.53'];
-    if (!('dns.google' in hosts)) hosts['dns.google'] = ['8.8.8.8', '8.8.4.4'];
-    if (!('services.googleapis.cn' in hosts)) hosts['services.googleapis.cn'] = 'services.googleapis.com';
+    const upstreamHosts = (upstream.dns && upstream.dns.hosts) || {};
+    const hostPlan = {
+      'doh.pub': ['1.12.12.12', '120.53.53.53'],
+      'dns.google': ['8.8.8.8', '8.8.4.4'],
+      'services.googleapis.cn': 'services.googleapis.com',
+      ...upstreamHosts,
+    };
+    for (const [key, value] of Object.entries(hostPlan)) {
+      if (key in hosts) continue;
+      hosts[key] = Array.isArray(value) ? [...value] : value;
+    }
     result.hosts = hosts;
 
     result.dns = dns;
@@ -349,7 +410,7 @@ function applyConcordEnhancements(config, options) {
 
   if (Object.keys(providers).length > 0) result['rule-providers'] = providers;
 
-  // FlClash 策略组图标：转换器可能丢弃 ini 的图标参数，在转换后的配置上按组名直接写入 icon 字段
+  // FlClash 策略组图标：按组名直接写入 icon 字段，仅作用于客户端显示
   if (opt.groupIcons !== false && groups) {
     for (const group of groups) {
       if (!group || typeof group.name !== 'string') continue;
@@ -362,5 +423,5 @@ function applyConcordEnhancements(config, options) {
 }
 
 function main(config) {
-  return applyConcordEnhancements(config, ENHANCEMENT_OPTIONS);
+  return applyConcordEnhancements(config, ENHANCEMENT_OPTIONS, UPSTREAM_OPTIONS);
 }

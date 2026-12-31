@@ -1,7 +1,7 @@
 # Google 国内直连白名单（上游 GoogleCN.list 同步裁剪，其余 Google 域名走代理）
 # 自动生成，请勿直接手改；由以下来源合并去重生成，共 24 条
 # 来源：上游：https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list（12h 自动同步）
-# 来源：剔除 2026-12-30 实测失效：2mdn.net, googletagservices.com, settings.crashlytics.com, toolbarqueries.google.com, tools.l.google.com
+# 来源：剔除实测失效：2mdn.net, googletagservices.com, settings.crashlytics.com, toolbarqueries.google.com, tools.l.google.com
 DOMAIN-SUFFIX,265.com
 DOMAIN-SUFFIX,alt1-mtalk.google.com
 DOMAIN-SUFFIX,alt2-mtalk.google.com

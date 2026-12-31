@@ -3,67 +3,86 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
+const RAW_BASE = 'https://raw.githubusercontent.com/';
+
+function rawMirror(repoPath) {
+  const raw = `${RAW_BASE}${repoPath}`;
+  return [raw, `https://gh-proxy.org/${raw}`];
+}
+
+function hasDomainLines(text) {
+  return text.split(/\r?\n/).some((line) => {
+    const trimmed = line.trim();
+    return trimmed && !trimmed.startsWith('#');
+  });
+}
 
 const targets = [
   {
-    dest: path.join(root, 'upstream/GoogleCN.list'),
-    urls: [
-      'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list',
-      'https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list',
-    ],
+    dest: 'upstream/GoogleCN.list',
+    urls: rawMirror('ACL4SSR/ACL4SSR/master/Clash/GoogleCN.list'),
     validate: (text) => text.includes('DOMAIN-SUFFIX,') || '缺少 DOMAIN-SUFFIX 规则行',
   },
   {
-    dest: path.join(root, 'upstream/UnBan.list'),
-    urls: [
-      'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/UnBan.list',
-      'https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/UnBan.list',
-    ],
+    dest: 'upstream/UnBan.list',
+    urls: rawMirror('ACL4SSR/ACL4SSR/master/Clash/UnBan.list'),
     validate: (text) => text.includes('DOMAIN') || '缺少 DOMAIN 规则行',
   },
   {
-    dest: path.join(root, 'upstream/ChinaDomain.list'),
-    urls: [
-      'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list',
-      'https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list',
-    ],
+    dest: 'upstream/ChinaDomain.list',
+    urls: rawMirror('ACL4SSR/ACL4SSR/master/Clash/ChinaDomain.list'),
     validate: (text) => text.includes('DOMAIN') || '缺少 DOMAIN 规则行',
   },
   {
-    dest: path.join(root, 'upstream/SteamCN.list'),
-    urls: [
-      'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/SteamCN.list',
-      'https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/Ruleset/SteamCN.list',
-    ],
+    dest: 'upstream/SteamCN.list',
+    urls: rawMirror('ACL4SSR/ACL4SSR/master/Clash/Ruleset/SteamCN.list'),
     validate: (text) => text.includes('DOMAIN') || '缺少 DOMAIN 规则行',
   },
   {
-    dest: path.join(root, 'upstream/ACL4SSR_Online_Mini_MultiCountry.ini'),
-    urls: [
-      'https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini_MultiCountry.ini',
-      'https://gh-proxy.org/https://raw.githubusercontent.com/ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini_MultiCountry.ini',
-    ],
+    dest: 'upstream/ACL4SSR_Online_Mini_MultiCountry.ini',
+    urls: rawMirror('ACL4SSR/ACL4SSR/master/Clash/config/ACL4SSR_Online_Mini_MultiCountry.ini'),
     validate: (text) =>
       (text.includes('ruleset=') && text.includes('custom_proxy_group=')) ||
       '缺少 ruleset= 或 custom_proxy_group=',
   },
   {
-    dest: path.join(root, 'upstream/hagezi-huawei-onlydomains.txt'),
-    urls: [
-      'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.huawei-onlydomains.txt',
-      'https://gh-proxy.org/https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.huawei-onlydomains.txt',
-    ],
-    validate: (text) =>
-      text.split(/\r?\n/).some((l) => l.trim() && !l.trim().startsWith('#')) || '缺少有效域名行',
+    dest: 'upstream/hagezi-huawei-onlydomains.txt',
+    urls: rawMirror('hagezi/dns-blocklists/main/wildcard/native.huawei-onlydomains.txt'),
+    validate: (text) => hasDomainLines(text) || '缺少有效域名行',
   },
   {
-    dest: path.join(root, 'upstream/hagezi-tiktok-extended-onlydomains.txt'),
-    urls: [
-      'https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.tiktok.extended-onlydomains.txt',
-      'https://gh-proxy.org/https://raw.githubusercontent.com/hagezi/dns-blocklists/main/wildcard/native.tiktok.extended-onlydomains.txt',
-    ],
+    dest: 'upstream/hagezi-xiaomi-onlydomains.txt',
+    urls: rawMirror('hagezi/dns-blocklists/main/wildcard/native.xiaomi-onlydomains.txt'),
+    validate: (text) => hasDomainLines(text) || '缺少有效域名行',
+  },
+  {
+    dest: 'upstream/hagezi-oppo-realme-onlydomains.txt',
+    urls: rawMirror('hagezi/dns-blocklists/main/wildcard/native.oppo-realme-onlydomains.txt'),
+    validate: (text) => hasDomainLines(text) || '缺少有效域名行',
+  },
+  {
+    dest: 'upstream/hagezi-vivo-onlydomains.txt',
+    urls: rawMirror('hagezi/dns-blocklists/main/wildcard/native.vivo-onlydomains.txt'),
+    validate: (text) => hasDomainLines(text) || '缺少有效域名行',
+  },
+  {
+    dest: 'upstream/hagezi-samsung-onlydomains.txt',
+    urls: rawMirror('hagezi/dns-blocklists/main/wildcard/native.samsung-onlydomains.txt'),
+    validate: (text) => hasDomainLines(text) || '缺少有效域名行',
+  },
+  {
+    dest: 'upstream/hagezi-tiktok-extended-onlydomains.txt',
+    urls: rawMirror('hagezi/dns-blocklists/main/wildcard/native.tiktok.extended-onlydomains.txt'),
+    validate: (text) => hasDomainLines(text) || '缺少有效域名行',
+  },
+  {
+    dest: 'upstream/concordScriptLite.js',
+    urls: rawMirror('AIsouler/MyClash/main/Script/concordScriptLite.js'),
     validate: (text) =>
-      text.split(/\r?\n/).some((l) => l.trim() && !l.trim().startsWith('#')) || '缺少有效域名行',
+      (text.includes('function main(config)') &&
+        text.includes('smartBaseOption') &&
+        text.includes('nameserver-policy')) ||
+      '缺少 Concord 覆写脚本关键结构',
   },
 ];
 
@@ -77,6 +96,7 @@ async function download(url) {
 }
 
 async function syncTarget(target) {
+  const dest = path.join(root, target.dest);
   let content = '';
   let lastErr;
   for (let attempt = 0; attempt < 2 && !content; attempt++) {
@@ -95,15 +115,15 @@ async function syncTarget(target) {
     }
   }
   if (!content) {
-    if (fs.existsSync(target.dest)) {
-      console.warn(`全部上游地址获取失败，沿用已有文件 ${path.basename(target.dest)}: ${lastErr?.message}`);
+    if (fs.existsSync(dest)) {
+      console.warn(`全部上游地址获取失败，沿用已有文件 ${path.basename(dest)}: ${lastErr?.message}`);
       return;
     }
-    throw new Error(`全部上游地址获取失败 (${path.basename(target.dest)}): ${lastErr?.message}`);
+    throw new Error(`全部上游地址获取失败 (${path.basename(dest)}): ${lastErr?.message}`);
   }
-  fs.mkdirSync(path.dirname(target.dest), { recursive: true });
-  fs.writeFileSync(target.dest, content, 'utf8');
-  console.log(`Saved ${path.relative(root, target.dest)} (${content.length} chars)`);
+  fs.mkdirSync(path.dirname(dest), { recursive: true });
+  fs.writeFileSync(dest, content, 'utf8');
+  console.log(`Saved ${target.dest} (${content.length} chars)`);
 }
 
 for (const target of targets) {
